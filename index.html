@@ -207,6 +207,21 @@ body.nosel{user-select:none;-webkit-user-select:none}
   #w-calbtn{display:none}
 }
 textarea#w-text{width:100%;min-height:42vh;resize:vertical;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:14px 20px;font:17px/1.9 "Gowun Batang",serif;background-image:linear-gradient(transparent calc(1.9em - 1px),var(--line) 0);background-size:100% 1.9em;background-position:0 14px;background-attachment:local}
+.dayrec{margin:0 0 16px;padding:4px 16px 4px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.dayrec summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:700}
+.dayrec summary::-webkit-details-marker{display:none}
+.dayrec summary small{font-weight:400;color:var(--soft);font-size:13px}
+.dayrec summary::after{content:"접기";margin-left:auto;font-weight:400;font-size:12.5px;color:var(--soft)}
+.dayrec:not([open]) summary::after{content:"펼치기"}
+#w-rec-b{padding:2px 0 10px;border-top:1px solid var(--line)}
+.rg{display:flex;gap:10px;align-items:baseline;padding:7px 0;font-size:15px;line-height:1.55}
+.rg+.rg{border-top:1px dashed var(--line)}
+.rg b{flex:none;width:58px;font-size:13px;font-weight:400;color:var(--soft);display:flex;align-items:center;gap:6px}
+.rg b i{width:8px;height:8px;border-radius:50%;background:var(--soft)}
+.rg[data-s=a] b i{background:#f2b33d}.rg[data-s=b] b i{background:#e8743b}.rg[data-s=c] b i{background:#5b6bd6}
+.rg span{overflow-wrap:anywhere}
+.rg.muted2 span{color:var(--soft);font-size:14px}
+.rg.muted2 b i{background:none;border:1.5px solid var(--soft)}
 .fl{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:700;margin:0 0 6px 4px}
 .fl small{font-weight:400;font-size:12.5px;color:var(--soft)}
 .fx{margin-top:16px;padding:12px 14px 14px;border-radius:16px;border:1px solid var(--line);background:var(--paper)}
@@ -235,6 +250,7 @@ textarea#w-text{width:100%;min-height:42vh;resize:vertical;border:1px solid var(
     <div class="mf"><span><i></i>일기 씀</span><button type="button" id="m-today">오늘</button></div>
   </aside>
   <div class="wf">
+  <details class="dayrec hide" id="w-rec"><summary><span id="w-rec-t">오늘 한 일</span> <small id="w-rec-n"></small></summary><div id="w-rec-b"></div></details>
   <label class="fl" for="w-text">오늘의 일기</label>
   <textarea id="w-text" placeholder="오늘 있었던 일, 생각, 느낀 점을 쭉 적어보세요."></textarea>
   <div class="fx fx-in"><label class="fl" for="w-in">오늘의 인사이트 <small>유튜브, 책, 대화에서 얻은 좋은 내용</small></label><textarea id="w-in" rows="2" placeholder="1. 비트코인의 핵심은 탈중앙화보다 검열 저항성 (오태민 영상)"></textarea></div>
@@ -685,7 +701,7 @@ function openPop(d){
   $('#r-pop').classList.remove('hide');document.body.style.overflow='hidden';$('#p-x').focus();
 }
 function closePop(){$('#r-pop').classList.add('hide');document.body.style.overflow='';popDate=null}
-function render(){if(view==='read')renderRead();if(view==='today')renderToday();if(view==='calendar')renderCal();if(view==='write'){renderMini();if(!dirty&&editDate&&entries[editDate]&&getText()!==getTextOf(entries[editDate].text)){setText(entries[editDate].text);$('#w-status').textContent='저장된 일기'}}}
+function render(){if(view==='read')renderRead();if(view==='today')renderToday();if(view==='calendar')renderCal();if(view==='write'){renderMini();renderRec();if(!dirty&&editDate&&entries[editDate]&&getText()!==getTextOf(entries[editDate].text)){setText(entries[editDate].text);$('#w-status').textContent='저장된 일기'}}}
 
 // 오늘 밤 일기의 <내일 할일>에 항목 넣기/빼기
 const BUL=/^\s*(?:[-*•]|\d+[.)])\s*/;
@@ -925,6 +941,22 @@ function setText(text){
   $('#w-td').value=p.td.map(x=>'- '+x).join('\n');
   FX.forEach(x=>grow($(x)));
 }
+function renderRec(){
+  const box=$('#w-rec');if(!editDate){box.classList.add('hide');return}
+  const d=editDate,list=arrange(d,dayItems(d));
+  if(!list.length){box.classList.add('hide');return}
+  box.classList.remove('hide');
+  try{const o=localStorage.getItem('nightDiary.recOpen');box.open=o!=='0'}catch(x){box.open=true}
+  const done=list.filter(x=>x.d===true),left=list.filter(x=>x.d===false),pp=list.filter(x=>x.d==='p');
+  $('#w-rec-t').textContent=(d===today()?'오늘':nice(d))+' 한 일';
+  $('#w-rec-n').textContent='완료 '+done.length+' / '+(list.length-pp.length);
+  const nm={n:'그 외',a:'아침',b:'점심',c:'저녁'},row=(k,l,items,cls)=>items.length?`<div class="rg${cls||''}" data-s="${k}"><b><i></i>${l}</b><span>${items.map(x=>esc(x.t)).join(', ')}</span></div>`:'';
+  let h=['a','b','c','n'].map(k=>row(k,nm[k],done.filter(x=>x.slot===k))).join('');
+  if(!done.length)h='<div class="rg muted2"><span>아직 체크한 일이 없어요</span></div>';
+  h+=row('x','못 한 일',left,' muted2')+row('x','미룬 일',pp,' muted2');
+  $('#w-rec-b').innerHTML=h;
+}
+$('#w-rec').addEventListener('toggle',e=>{try{localStorage.setItem('nightDiary.recOpen',e.target.open?'1':'0')}catch(x){}});
 function openEditor(d){
   editDate=d;dirty=false;
   const dd=diaryDay();
@@ -932,7 +964,7 @@ function openEditor(d){
   $('#w-title').textContent=nice(d);
   $('#w-nextd').disabled=d>=dd;
   {const x=parseD(d);mcalM=new Date(x.getFullYear(),x.getMonth(),1)}
-  renderMini();
+  renderMini();renderRec();
   let draft=null;try{draft=localStorage.getItem(DKEY+d)}catch(x){}
   setText(draft??(entries[d]?.text||''));if(draft!=null)dirty=true;
   $('#w-status').textContent=draft!=null&&draft!==(entries[d]?.text||'')?'저장 안 된 초안을 불러왔어요':(entries[d]?'저장된 일기':'');
