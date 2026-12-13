@@ -119,6 +119,14 @@ nav button[aria-current=page]{background:var(--paper);color:var(--ink);box-shado
 .slot[data-slot=a] h4 i{background:#f2b33d}.slot[data-slot=b] h4 i{background:#e8743b}.slot[data-slot=c] h4 i{background:#5b6bd6}
 .slot h4 small{font-weight:400;color:var(--soft)}
 .slot .todos{margin-top:0;min-height:52px}
+.slot .todos.vacant{min-height:0;border-width:0;background:none}
+body.nosel .slot .todos.vacant{min-height:52px;border:1.5px dashed var(--line);background:var(--paper)}
+.slot.none{margin-top:10px}.slot.none h4{color:var(--soft);font-weight:400;margin-bottom:0}
+.slot h4 .dct{color:var(--soft);font-weight:400}
+.slot h4[data-dt]{cursor:pointer;min-height:32px;border-radius:8px;padding:0 6px;margin-left:-2px;margin-right:-6px}
+.slot h4[data-dt]:hover{background:var(--fill)}
+.slot h4[aria-expanded=true] .dct{color:var(--ink)}
+.donebtn{display:block;width:100%;min-height:38px;margin-top:6px;border:1px dashed var(--line);background:none;color:var(--soft);font-size:13.5px;border-radius:10px}
 .ppsec{margin-top:22px;border-top:1px dashed var(--line);padding-top:12px}
 .ppsec summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 4px;font-size:14px;font-weight:700;color:var(--soft)}
 .ppsec summary::-webkit-details-marker{display:none}
@@ -274,7 +282,9 @@ textarea#w-text{width:100%;min-height:42vh;resize:vertical;border:1px solid var(
 .day .dn{font-size:14px;display:flex;align-items:center;gap:4px}
 .day.wrote .dn::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--ink)}
 .day.today .dn{font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
-.day.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.day.today{border:2px solid light-dark(#4a5bb8,#8f9cf0);background:light-dark(#edf0fc,#252c5a)}
+.day.sel{border:2px dashed var(--ink)}
+.day.today.sel{border:2px solid light-dark(#4a5bb8,#8f9cf0);box-shadow:inset 0 0 0 2px light-dark(#c9d1f5,#3a4380)}
 .day.past{background:none}
 .day.out{visibility:hidden}
 .day .el{font-size:11.5px;line-height:1.3;padding:1px 5px;border-radius:4px;background:light-dark(#fde6e1,#4a2a24);color:light-dark(#8c2a17,#ffd2c7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -817,7 +827,9 @@ function renderToday(){
   arrange(t,list);
   const ppl=list.filter(x=>x.d==='p');
   $('#t-list').innerHTML=SLOTS.map(([k,n])=>{const it=list.filter(x=>x.slot===k&&x.d!=='p');if(k==='n'&&!it.length)return'';
-    return `<div class="slot" data-slot="${k}"><h4><i></i>${n} ${it.length?`<small>${it.filter(x=>x.d===true).length}/${it.filter(x=>x.d!=='p').length}</small>`:''}</h4><ul class="todos" data-slot="${k}">${it.length?itemsHTML(it,true):'<li class="ph">비어 있어요 · 여기로 끌어다 놓을 수 있어요</li>'}</ul></div>`}).join('')
+    const act=it.filter(x=>x.d!==true),dn=it.filter(x=>x.d===true),open=doneOpen.has(k);
+    const head=it.length?(act.length?`<small>${dn.length}/${it.length}</small>`:`<small>모두 완료</small>`)+(dn.length?`<small class="dct">${act.length?'완료 ':''}${dn.length} ✓</small>`:''):'';
+    return `<div class="slot${it.length?'':' none'}" data-slot="${k}"><h4${dn.length?` data-dt="${k}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${n} 끝낸 일 ${open?'접기':'펼치기'}"`:''}><i></i>${n} ${head}</h4><ul class="todos${act.length||(open&&dn.length)?'':' vacant'}" data-slot="${k}">${itemsHTML(act,true)}${open?itemsHTML(dn,true):''}</ul></div>`}).join('')
     +(ppl.length?`<details class="slot ppsec" ${ppOpen?'open':''}><summary><i></i>내일로 미룬 일 <small>${ppl.length}</small></summary><ul class="todos">${itemsHTML(ppl,false)}</ul></details>`:'');
 }
 wireList($('#t-list'),()=>today(),m=>{$('#t-msg').textContent=m||''});
@@ -828,7 +840,9 @@ $('#t-add').addEventListener('submit',ev=>{
   setSlot(today(),'t:'+v,tSlot);
   inp.value='';$('#t-msg').textContent='추가했어요';
 });
-let ppOpen=false;
+let ppOpen=false;const doneOpen=new Set();
+$('#t-list').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches('h4[data-dt]')){ev.preventDefault();ev.target.click()}});
+$('#t-list').addEventListener('click',ev=>{const b=ev.target.closest('[data-dt]');if(!b)return;const k=b.dataset.dt;doneOpen.has(k)?doneOpen.delete(k):doneOpen.add(k);renderToday()});
 $('#t-list').addEventListener('toggle',ev=>{if(ev.target.classList&&ev.target.classList.contains('ppsec'))ppOpen=ev.target.open},true);
 let tSlot=(h=>h<11?'a':h<17?'b':'c')(new Date().getHours());
 function paintSlot(){document.querySelectorAll('#t-slot button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sl===tSlot))}
@@ -842,7 +856,8 @@ function enableDrag(box,getDay){
     const li=h.closest('li'),r=li.getBoundingClientRect(),ph=document.createElement('li');
     ph.className='drop';ph.style.height=r.height+'px';li.after(ph);
     li.classList.add('dragging');Object.assign(li.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',zIndex:60,pointerEvents:'none'});
-    D={li,ph,dy:ev.clientY-r.top,x:ev.clientX,y:ev.clientY,id:ev.pointerId};
+    const home=li.closest('[data-day]')||box;
+    D={li,ph,home,day:getDay(li),dy:ev.clientY-r.top,x:ev.clientX,y:ev.clientY,id:ev.pointerId};
     document.body.classList.add('nosel');try{getSelection().removeAllRanges()}catch(x){}
     try{h.setPointerCapture(ev.pointerId)}catch(x){}
     timer=setInterval(()=>{if(!D)return;const v=innerHeight;if(D.y<70)scrollBy(0,-14);else if(D.y>v-120)scrollBy(0,14);else return;place()},16);
@@ -852,7 +867,8 @@ function enableDrag(box,getDay){
     let el=document.elementFromPoint(Math.min(Math.max(D.x,8),innerWidth-8),D.y);
     let ul=el&&el.closest('ul[data-slot]');
     if(!ul){const s=el&&el.closest('.slot');ul=s&&s.querySelector('ul[data-slot]')}
-    if(!ul||!box.contains(ul))return;
+    if(!ul||!D.home.contains(ul))return;
+    const now=Date.now();if(ul!==D.ph.parentNode){if(now-(D.sw||0)<220)return;D.sw=now}
     const items=[...ul.querySelectorAll(':scope>li[data-key]:not(.dragging)')];let before=null;
     for(const it of items){const rr=it.getBoundingClientRect();if(D.y<rr.top+rr.height/2){before=it;break}}
     ul.insertBefore(D.ph,before);
@@ -861,14 +877,17 @@ function enableDrag(box,getDay){
   addEventListener('pointermove',ev=>{if(!D||ev.pointerId!==D.id)return;D.x=ev.clientX;D.y=ev.clientY;place()});
   function end(ev){
     if(!D||(ev&&ev.pointerId!==D.id))return;clearInterval(timer);
-    const{li,ph}=D;D=null;document.body.classList.remove('nosel');ph.replaceWith(li);li.classList.remove('dragging');li.removeAttribute('style');
-    const o=[],s={};box.querySelectorAll('ul[data-slot]').forEach(u=>u.querySelectorAll(':scope>li[data-key]').forEach(x=>{o.push(x.dataset.key);s[x.dataset.key]=u.dataset.slot}));
-    const day=getDay(),P=layouts[day]||{};
+    const{li,ph,home,day}=D;D=null;document.body.classList.remove('nosel');ph.replaceWith(li);li.classList.remove('dragging');li.removeAttribute('style');
+    const o=[],s={};home.querySelectorAll('ul[data-slot]').forEach(u=>u.querySelectorAll(':scope>li[data-key]').forEach(x=>{o.push(x.dataset.key);if(u.dataset.slot!=='*')s[x.dataset.key]=u.dataset.slot}));
+    const P=layouts[day]||{};
     store.saveLayout(day,{o:[...o,...(P.o||[]).filter(k=>!o.includes(k))],s:{...(P.s||{}),...s}});
   }
   addEventListener('pointerup',end);addEventListener('pointercancel',end);
 }
 enableDrag($('#t-list'),()=>today());
+/* 일정 탭 목록: 오늘 탭과 같은 순서(시간대 → 순서), 미룬 일은 맨 뒤 */
+const SRANK={n:0,a:1,b:2,c:3};
+function flatArr(day,list){arrange(day,list);return list.sort((a,b)=>((a.d==='p')-(b.d==='p'))||(SRANK[a.slot]-SRANK[b.slot])||(a.ord-b.ord))}
 /* writer */
 const DKEY='nightDiary.draft.';
 const isBlank=t=>{const p=parse(t);return !p.body.trim()&&!p.todos.length&&!p.secs.length};
@@ -1006,7 +1025,7 @@ function renderList(){
     if(wk!==lastW){lastW=wk;h+=`<div class="wkb"><b>${wkLabel(wk)} 주간 메모</b>${wmHTML(wk)}<div class="wm-st" data-week="${wk}"></div></div>`}
     if(!it.length&&!hn&&k!==t)continue;
     if(!cPast&&k<t&&k.slice(0,7)===t.slice(0,7)){hidden++;continue}
-    h+=`<div class="ag" data-day="${k}"><button type="button" class="agd${dw===0?' sun':''}${dw===6?' sat':''}${hn?' hol':''}" data-go="${k}">${m+1}월 ${d}일 <small>${DOW[dw]}요일</small>${hn?`<span class="hol-name">${esc(hn)}</span>`:''}${k===t?'<span class="tdy">오늘</span>':''}</button>${it.length?`<ul class="todos">${itemsHTML(it)}</ul>`:'<p class="nothing">할 일 없음</p>'}</div>`;
+    h+=`<div class="ag" data-day="${k}"><button type="button" class="agd${dw===0?' sun':''}${dw===6?' sat':''}${hn?' hol':''}" data-go="${k}">${m+1}월 ${d}일 <small>${DOW[dw]}요일</small>${hn?`<span class="hol-name">${esc(hn)}</span>`:''}${k===t?'<span class="tdy">오늘</span>':''}</button>${it.length?`<ul class="todos" data-slot="*">${itemsHTML(flatArr(k,it),true)}</ul>`:'<p class="nothing">할 일 없음</p>'}</div>`;
   }
   if(hidden)h=`<button type="button" id="c-past" class="pastbtn">지난 날짜 ${hidden}일 보기</button>`+h;
   else if(cPast&&t.slice(0,7)===y+'-'+pad(m+1))h=`<button type="button" id="c-past" class="pastbtn">지난 날짜 숨기기</button>`+h;
@@ -1039,7 +1058,7 @@ function renderDay(){
   const k=sel,t=today(),e=entries[k],it=dayItems(k),{act,done}=progressOf(it);
   const p=e?parse(e.text):null,wrote=p&&(p.body.trim()||p.secs.length);
   $('#c-day').innerHTML=`<div class="entry"><h3>${nice(k)}${k===t?' · 오늘':''}${HOL[k]?` <span class="hol-name">· ${esc(HOL[k])}</span>`:''}</h3>
-  <div class="blk"><h4>할 일 ${act?`<small>${done}/${act} 완료</small>`:''}</h4>${it.length?`<ul class="todos tdl2">${itemsHTML(it)}</ul>`:'<p class="muted" style="margin:0">할 일이 없어요</p>'}
+  <div class="blk"><h4>할 일 ${act?`<small>${done}/${act} 완료</small>`:''}</h4>${it.length?`<ul class="todos tdl2" data-slot="*">${itemsHTML(flatArr(k,it),true)}</ul>`:'<p class="muted" style="margin:0">할 일이 없어요</p>'}
     <form class="mini two" id="c-add" autocomplete="off"><select id="c-rep" aria-label="반복"><option value="">반복 없음</option><option value="w">매주</option><option value="m">매월</option><option value="y">매년</option></select><input id="c-text" placeholder="예정 추가" aria-label="예정 내용"><button type="submit">추가</button></form><div class="muted" id="c-msg"></div></div>
   <div class="blk"><h4>이번 주 메모 <small>${wkLabel(weekStart(k))}</small></h4>${wmHTML(weekStart(k),'big')}<div class="wm-st" data-week="${weekStart(k)}"></div></div>
   <div class="blk"><h4>일기</h4>${wrote?`<div class="dprev">${esc(p.body||p.secs.map(s=>s.name+': '+s.items.join(', ')).join('\n'))}</div><div class="acts"><button type="button" data-open="${k}">전체 보기</button><button type="button" data-edit="${k}">고쳐 쓰기</button></div>`:(k<=t?`<p class="muted" style="margin:0">이날 쓴 일기가 없어요</p><div class="acts"><button type="button" data-edit="${k}">이날 일기 쓰기</button></div>`:'<p class="muted" style="margin:0">아직 오지 않은 날이에요</p>')}</div>
@@ -1057,6 +1076,8 @@ $('#c-day').addEventListener('submit',ev=>{
 wireList($('#c-list'),ev=>ev.target.closest('[data-day]').dataset.day,m=>{$('#c-lmsg').textContent=m||''});
 $('#c-list').addEventListener('click',ev=>{if(ev.target.id==='c-past'){cPast=!cPast;renderList();return}const g=ev.target.closest('[data-go]');if(!g)return;sel=g.dataset.go;cMode='grid';try{localStorage.setItem('nightDiary.cmode',cMode)}catch(x){}renderCal();$('#c-day').scrollIntoView({block:'start'})});
 $('#c-mode').addEventListener('click',ev=>{const b=ev.target.closest('[data-cm]');if(!b)return;cMode=b.dataset.cm;try{localStorage.setItem('nightDiary.cmode',cMode)}catch(x){}renderCal()});
+enableDrag($('#c-day'),()=>sel);
+enableDrag($('#c-list'),li=>li.closest('[data-day]').dataset.day);
 wireList($('#c-day'),()=>sel,m=>{const e=$('#c-msg');if(e)e.textContent=m||''});
 $('#c-day').addEventListener('click',ev=>{
   const o=ev.target.closest('[data-open]');if(o){openPop(o.dataset.open);return}
