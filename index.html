@@ -66,7 +66,7 @@ nav button[aria-current=page]{background:var(--paper);color:var(--ink);box-shado
 @media(max-width:600px){nav{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:5;justify-content:space-around;box-shadow:0 6px 24px #0003;background:var(--paper);border:1px solid var(--line)}nav button{flex:1;justify-content:center}}
 
 /* ---------- 바탕화면 모드 (#desk) ---------- */
-body.desk{--paper:rgba(22,26,52,.5);--bg:rgba(18,21,43,.35);--line:rgba(255,255,255,.16);--fill:rgba(255,255,255,.10);--ink:#f1f2fa;--soft:#c3c7e0;background:#141830 center/cover no-repeat fixed;min-height:100vh}
+body.desk{--paper:rgba(22,26,52,var(--dk-a,.5));--bg:rgba(18,21,43,.35);--line:rgba(255,255,255,.16);--fill:rgba(255,255,255,.10);--ink:#f1f2fa;--soft:#c3c7e0;background:#141830 center/cover no-repeat fixed;min-height:100vh}
 body.desk .wrap,body.desk[data-view] .wrap{max-width:none;height:100vh;box-sizing:border-box;padding:2vh 2.2vw 56px;display:flex;flex-direction:column}
 body.desk header,body.desk #note,body.desk nav,body.desk #c-mode,body.desk .legend,body.desk #c-day:not(.dk-pop),body.desk #c-listw{display:none!important}
 body.desk #c-day.dk-pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:41;width:min(540px,92vw);max-height:82vh;overflow:auto;padding:4px;border-radius:18px;background:rgba(18,21,43,.94);border:1px solid rgba(255,255,255,.2);box-shadow:0 20px 60px #0009;zoom:1}
@@ -98,24 +98,28 @@ body.desk #c-day.dk-pop h3{margin:6px 0 8px}
 body.desk #s-pop .sheet,body.desk #c-day.dk-pop{scrollbar-width:none;-ms-overflow-style:none}
 body.desk #s-pop .sheet::-webkit-scrollbar,body.desk #c-day.dk-pop::-webkit-scrollbar,body.desk #s-text::-webkit-scrollbar{display:none}
 body.desk #s-pop .sheet{max-height:92vh;overflow:auto;background:rgba(18,21,43,.96)}
+body.desk #s-pop.view .sheet{width:min(1180px,94vw);max-height:none;height:auto;overflow:hidden}
+body.desk #s-pop.view #s-text,body.desk #s-pop.view #s-save,body.desk #s-pop.view .muted{display:none}
+#s-view{white-space:pre-wrap;line-height:1.55;color:#f1f2fa;column-width:330px;column-gap:28px;column-fill:auto;overflow:hidden;overflow-wrap:anywhere}
+#s-view b.sh{display:inline-block;margin-top:2px;color:#fff}
 body.desk #s-text{resize:none;overflow:hidden;min-height:120px;font-size:15px;line-height:1.6;background:rgba(255,255,255,.06);color:#fff}
 .dk-scr{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;padding:8px 0 2px;pointer-events:none}
 .dk-scr button{pointer-events:auto;width:48px;min-height:40px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(74,91,184,.85);color:#fff;font-size:18px}
 .dk-scr button:disabled{opacity:.25}
 body.desk input,body.desk textarea{user-select:text}
 body.desk .day,body.desk .smc,body.desk .msum,body.desk .cal-h>button,body.desk .dk-bar button,body.desk .dk-bar label{cursor:pointer}
-body.desk .day.past{background:rgba(22,26,52,.26)}
+body.desk .day.past{background:rgba(22,26,52,calc(var(--dk-a,.5)*.55))}
 body.desk .day.sun .dn,body.desk .day.hol .dn,body.desk .day .hn,body.desk #c-dow .dow.su{color:#ff9d93}
 body.desk .day.sat .dn,body.desk #c-dow .dow.sa{color:#a9b8ff}
 body.desk #c-dow .dow.smh{color:#d6cfff}body.desk #c-dow .dow.wkh{color:#ffe08a}
-body.desk .day.today{background:rgba(74,91,184,.45);border-color:#a9b4ff}
+body.desk .day.today{background:rgba(74,91,184,calc(var(--dk-a,.5)*.9 + .05));border-color:#a9b4ff}
 body.desk .dow{color:#e6e8f5;text-shadow:0 1px 6px #0009}
-body.desk .smc{background:rgba(60,50,120,.45);border-color:rgba(201,192,255,.35)}
-body.desk .smc.empty{background:rgba(22,26,52,.25)}
-body.desk .wm{background:rgba(80,68,20,.40);border-color:rgba(240,199,90,.45);color:#fff8e0}
+body.desk .smc{background:rgba(60,50,120,calc(var(--dk-a,.5)*.9));border-color:rgba(201,192,255,.35)}
+body.desk .smc.empty{background:rgba(22,26,52,calc(var(--dk-a,.5)*.5))}
+body.desk .wm{background:rgba(80,68,20,calc(var(--dk-a,.5)*.8));border-color:rgba(240,199,90,.45);color:#fff8e0}
 body.desk .wm::placeholder{color:rgba(255,240,190,.6)}
-body.desk .msum{background:rgba(60,50,120,.42);border-color:rgba(201,192,255,.35)}
-body.desk .msum.empty{background:rgba(22,26,52,.25)}
+body.desk .msum{background:rgba(60,50,120,calc(var(--dk-a,.5)*.85));border-color:rgba(201,192,255,.35)}
+body.desk .msum.empty{background:rgba(22,26,52,calc(var(--dk-a,.5)*.5))}
 .dk-set{position:fixed;right:14px;top:56px;z-index:31;width:280px;padding:14px 16px;border-radius:14px;background:rgba(18,21,43,.96);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px}
 .dk-set .step{display:flex;align-items:center;gap:6px;margin:4px 0 10px}.dk-set .step button{flex:none;width:40px;min-height:34px;padding:0;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:18px}.dk-set .step input{flex:1}
 .dk-set label{display:block;margin:0 0 10px}.dk-set input[type=range]{width:100%;accent-color:#a9b4ff}
@@ -594,7 +598,7 @@ mark{background:#e0533d33;color:inherit;border-radius:3px}
   </div>
 </section>
 
-<div class="pop hide" id="s-pop" role="dialog" aria-modal="true" aria-label="요약 저장"><div class="sheet"><div class="dt"><b id="s-title"></b><button type="button" id="s-x" aria-label="닫기" style="width:44px;padding:0;border:0;background:var(--fill)">✕</button></div><p class="muted" style="margin:0 0 10px">Claude에게 받은 요약을 붙여 넣고 저장하세요. 일정 달력 왼쪽과 돌아보기 탭에 보여요.</p><textarea id="s-text" aria-label="요약 내용"></textarea><div class="acts"><button type="button" class="pri" id="s-save">저장</button> <span class="muted" id="s-msg"></span></div></div></div>
+<div class="pop hide" id="s-pop" role="dialog" aria-modal="true" aria-label="요약 저장"><div class="sheet"><div class="dt"><b id="s-title"></b><button type="button" id="s-x" aria-label="닫기" style="width:44px;padding:0;border:0;background:var(--fill)">✕</button></div><p class="muted" style="margin:0 0 10px">Claude에게 받은 요약을 붙여 넣고 저장하세요. 일정 달력 왼쪽과 돌아보기 탭에 보여요.</p><div id="s-view" class="hide"></div><textarea id="s-text" aria-label="요약 내용"></textarea><div class="acts"><button type="button" id="s-edit" class="hide">고치기</button><button type="button" class="pri" id="s-save">저장</button> <span class="muted" id="s-msg"></span></div></div></div>
 <section id="v-calendar" class="hide">
   <div class="cal-h">
     <button type="button" id="c-prev" aria-label="이전 달">‹</button>
@@ -914,12 +918,20 @@ function renderMsum(y,m,g0,cells){
   $('#c-msum').innerHTML=h;
 }
 let sumKey=null;
-function openSum(k){sumKey=k;$('#s-title').textContent=sumLabel(k);$('#s-text').value=sums[k]||'';setTimeout(()=>{dkFit($('#s-text'));dkScrUpd($('#s-pop .sheet'))},0);
+function sumViewFit(){const v=$('#s-view'),sh=$('#s-pop .sheet');const zm=parseFloat(getComputedStyle(document.querySelector('.wrap')).zoom)||1;const maxH=Math.floor(innerHeight*.9/zm)-150;v.style.height=maxH+'px';
+  let fs=17;v.style.fontSize=fs+'px';while(fs>10&&(v.scrollWidth>v.clientWidth+2||v.scrollHeight>v.clientHeight+2)){fs-=.5;v.style.fontSize=fs+'px'}
+  // shrink height to content
+  let h=maxH;while(h>120){v.style.height=(h-20)+'px';if(v.scrollWidth>v.clientWidth+2||v.scrollHeight>v.clientHeight+2){v.style.height=h+'px';break}h-=20}}
+function openSum(k){sumKey=k;$('#s-title').textContent=sumLabel(k);$('#s-text').value=sums[k]||'';
+  const view=isDesk()&&(sums[k]||'').trim();$('#s-pop').classList.toggle('view',!!view);$('#s-view').classList.toggle('hide',!view);$('#s-edit').classList.toggle('hide',!view);
+  if(view){$('#s-view').innerHTML=sumHTML(sums[k].trim())}
+  setTimeout(()=>{if(view)sumViewFit();else{dkFit($('#s-text'));dkScrUpd($('#s-pop .sheet'))}},0);
   $('#s-msg').textContent=sumOK?'':'저장소 코드(Code.gs)를 새 버전으로 올려야 저장돼요';
   $('#s-pop').classList.remove('hide');document.body.style.overflow='hidden';setTimeout(()=>$('#s-text').focus(),50)}
 function closeSum(){$('#s-pop').classList.add('hide');document.body.style.overflow='';sumKey=null}
 $('#s-pop').addEventListener('click',ev=>{if(ev.target.id==='s-pop'||ev.target.closest('#s-x'))closeSum()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sumKey)closeSum()});
+$('#s-edit').addEventListener('click',()=>{$('#s-pop').classList.remove('view');$('#s-view').classList.add('hide');$('#s-edit').classList.add('hide');dkFit($('#s-text'));dkScrUpd($('#s-pop .sheet'));$('#s-text').focus()});
 $('#s-save').addEventListener('click',()=>{const k=sumKey;if(!k)return;const v=$('#s-text').value.replace(/\s+$/,'');
   if(!sumOK){$('#s-msg').textContent='저장소 코드(Code.gs)를 새 버전으로 올려야 저장돼요';return}
   sums[k]=v;$('#s-msg').textContent='저장 중…';closeSum();render();
@@ -1468,7 +1480,7 @@ function deskInit(){
   $('#dk-reload').addEventListener('click',()=>load());
   bgGet().then(b=>{if(b)bgShow(b)});
   // 크기·위치·글자 크기 (이 화면에만 저장)
-  const DS={w:100,h:100,z:100,p:'c',...(()=>{try{return JSON.parse(localStorage.getItem('nd.desk')||'{}')}catch(x){return{}}})()};
+  const DS={w:100,h:100,z:100,t:50,p:'c',...(()=>{try{return JSON.parse(localStorage.getItem('nd.desk')||'{}')}catch(x){return{}}})()};
   const POS=[['tl','왼쪽 위'],['t','위'],['tr','오른쪽 위'],['l','왼쪽'],['c','가운데'],['r','오른쪽'],['bl','왼쪽 아래'],['b','아래'],['br','오른쪽 아래']];
   function dsApply(){const w=document.querySelector('.wrap'),p=DS.p;
     Object.assign(w.style,{position:'fixed',width:DS.w+'vw',height:DS.h+'vh',zoom:DS.z/100,
@@ -1476,13 +1488,14 @@ function deskInit(){
       top:/t/.test(p)?'0':/b/.test(p)?'auto':((100-DS.h)/2)+'vh',bottom:/b/.test(p)?'0':'auto'});
     if(DS.z!==100){w.style.width=(DS.w*100/DS.z)+'vw';w.style.height=(DS.h*100/DS.z)+'vh';
       if(!/[lr]/.test(p))w.style.left=((100-DS.w)/2*100/DS.z)+'vw';if(!/[tb]/.test(p))w.style.top=((100-DS.h)/2*100/DS.z)+'vh'}
+    document.body.style.setProperty('--dk-a',(1-DS.t/100).toFixed(2));
     try{localStorage.setItem('nd.desk',JSON.stringify(DS))}catch(x){}}
   const set=document.createElement('div');set.className='dk-set hide';
   const stp=(k,lab,mn,mx,st)=>`<div>${lab} <b id="ds-${k}v"></b></div><div class="step"><button type="button" data-ds="${k}" data-d="-${st}" aria-label="${lab} 줄이기">−</button><input type="range" id="ds-${k}" min="${mn}" max="${mx}" step="${st}"><button type="button" data-ds="${k}" data-d="${st}" aria-label="${lab} 늘리기">+</button></div>`;
-  set.innerHTML=`${stp('w','너비',40,100,2)}${stp('h','높이',40,100,2)}${stp('z','글자 크기',70,140,5)}<div>위치</div><div class="pos">${POS.map(([k,n])=>`<button type="button" data-p="${k}">${n}</button>`).join('')}</div>`;
+  set.innerHTML=`${stp('w','너비',40,100,2)}${stp('h','높이',40,100,2)}${stp('z','글자 크기',70,140,5)}${stp('t','투명도',0,90,5)}<div>위치</div><div class="pos">${POS.map(([k,n])=>`<button type="button" data-p="${k}">${n}</button>`).join('')}</div>`;
   document.body.appendChild(set);
-  const dsPaint=()=>{for(const k of['w','h','z']){$('#ds-'+k).value=DS[k];$('#ds-'+k+'v').textContent=DS[k]+'%'}set.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===DS.p))};
-  set.addEventListener('input',ev=>{const m=ev.target.id.match(/^ds-([whz])$/);if(!m)return;DS[m[1]]=+ev.target.value;dsPaint();dsApply()});
+  const dsPaint=()=>{for(const k of['w','h','z','t']){$('#ds-'+k).value=DS[k];$('#ds-'+k+'v').textContent=DS[k]+'%'}set.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===DS.p))};
+  set.addEventListener('input',ev=>{const m=ev.target.id.match(/^ds-([whzt])$/);if(!m)return;DS[m[1]]=+ev.target.value;dsPaint();dsApply()});
   set.addEventListener('click',ev=>{const st=ev.target.closest('[data-ds]');if(st){const k=st.dataset.ds,el=$('#ds-'+k);DS[k]=Math.max(+el.min,Math.min(+el.max,DS[k]+(+st.dataset.d)));dsPaint();dsApply();return}const b=ev.target.closest('[data-p]');if(!b)return;DS.p=b.dataset.p;dsPaint();dsApply()});
   $('#dk-size').addEventListener('click',()=>{set.classList.toggle('hide');dsPaint()});
   dsApply();
