@@ -85,7 +85,16 @@ body.desk .cal-h{padding:0 0 1.2vh;margin-top:40px}
 body.desk .cal-h h2{color:#fff;text-shadow:0 1px 8px #0008}
 body.desk .cal-h>button{background:rgba(22,26,52,.6);border-color:rgba(255,255,255,.25);color:#fff;min-width:48px;min-height:44px}
 body.desk,body.desk *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;animation:none!important}
-body.desk{overflow:hidden;overscroll-behavior:none;user-select:none}
+body.desk{overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body.desk *:focus,body.desk *:focus-visible{outline:none!important}
+body.desk #c-day .hd{display:none!important}
+body.desk #c-day.dk-pop{max-height:90vh}
+body.desk #c-day.dk-pop .todos label.cb{min-height:42px;padding:4px 4px 4px 12px;gap:10px}
+body.desk #c-day.dk-pop .todos .txt{font-size:15px;padding:4px 0}
+body.desk #c-day.dk-pop .todos .mv{min-height:32px;padding:0 10px;font-size:12px}
+body.desk #c-day.dk-pop .todos .rm{min-height:32px;width:32px}
+body.desk #c-day.dk-pop .todos input{width:22px;height:22px}
+body.desk #c-day.dk-pop h3{margin:6px 0 8px}
 body.desk input,body.desk textarea{user-select:text}
 body.desk .day,body.desk .smc,body.desk .msum,body.desk .cal-h>button,body.desk .dk-bar button,body.desk .dk-bar label{cursor:pointer}
 body.desk .day.past{background:rgba(22,26,52,.26)}
@@ -1473,6 +1482,7 @@ function deskInit(){
   setInterval(()=>{const t=today();if(t!==lastDay){lastDay=t;calM=null;sel=null}load()},10*60*1000);
   setInterval(()=>{const t=today();if(t!==lastDay){lastDay=t;calM=null;sel=null;render()}},60*1000);
 }
+['dragstart','selectstart'].forEach(t=>document.addEventListener(t,ev=>{if(document.body.classList.contains('desk')&&!ev.target.closest?.('input,textarea')&&!(ev.target.parentElement&&ev.target.parentElement.closest('input,textarea')))ev.preventDefault()}));
 let dkWheelT=0;
 document.addEventListener('wheel',ev=>{if(!document.body.classList.contains('desk'))return;if(ev.target.closest('#c-day.dk-pop,.dk-set,.pop .sheet,textarea'))return;
   ev.preventDefault();const now=Date.now();if(now-dkWheelT<450||Math.abs(ev.deltaY)<20)return;dkWheelT=now;$(ev.deltaY>0?'#c-next':'#c-prev').click()},{passive:false});
