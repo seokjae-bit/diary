@@ -98,10 +98,10 @@ body.desk #c-day.dk-pop h3{margin:6px 0 8px}
 body.desk #s-pop .sheet,body.desk #c-day.dk-pop{scrollbar-width:none;-ms-overflow-style:none}
 body.desk #s-pop .sheet::-webkit-scrollbar,body.desk #c-day.dk-pop::-webkit-scrollbar,body.desk #s-text::-webkit-scrollbar{display:none}
 body.desk #s-pop .sheet{max-height:92vh;overflow:auto;background:rgba(18,21,43,.96)}
-body.desk #s-pop.view .sheet{width:min(1180px,94vw);max-height:none;height:auto;overflow:hidden}
-body.desk #s-pop.view #s-text,body.desk #s-pop.view #s-save,body.desk #s-pop.view .muted{display:none}
-#s-view{white-space:pre-wrap;line-height:1.55;color:#f1f2fa;column-width:330px;column-gap:28px;column-fill:auto;overflow:hidden;overflow-wrap:anywhere}
-#s-view b.sh{display:inline-block;margin-top:2px;color:#fff}
+#s-pop.view .sheet{width:min(1180px,94vw);max-height:none;height:auto;overflow:hidden;border-radius:18px}
+#s-pop.view #s-text,#s-pop.view #s-save,#s-pop.view .muted{display:none}
+#s-view{white-space:pre-wrap;line-height:1.55;color:var(--ink);column-width:330px;column-gap:28px;column-fill:auto;overflow:hidden;overflow-wrap:anywhere}
+#s-view b.sh{display:inline-block;margin-top:2px;color:var(--ink)}
 body.desk #s-text{resize:none;overflow:hidden;min-height:120px;font-size:15px;line-height:1.6;background:rgba(255,255,255,.06);color:#fff}
 .dk-scr{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;padding:8px 0 2px;pointer-events:none}
 .dk-scr button{pointer-events:auto;width:48px;min-height:40px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(74,91,184,.85);color:#fff;font-size:18px}
@@ -927,7 +927,7 @@ function sumViewFit(){const v=$('#s-view'),sh=$('#s-pop .sheet');const zm=parseF
   let h=maxH;while(h>120){v.style.height=(h-20)+'px';if(v.scrollWidth>v.clientWidth+2||v.scrollHeight>v.clientHeight+2){v.style.height=h+'px';break}h-=20}}
 function openSum(k){sumKey=k;$('#s-title').textContent=sumLabel(k);const memo=k[0]==='K';$('#s-text').value=memo?(weeks[k.slice(2)]||''):(sums[k]||'');
   $('#s-hint').textContent=memo?'자유롭게 적고 [저장]을 누르세요.':'Claude에게 받은 요약을 붙여 넣고 저장하세요. 일정 달력 왼쪽과 돌아보기 탭에 보여요.';$('#s-text').placeholder=memo?'이번 주 메모':'';
-  const view=!memo&&isDesk()&&(sums[k]||'').trim();$('#s-pop').classList.toggle('view',!!view);$('#s-pop').classList.toggle('memo',memo);$('#s-view').classList.toggle('hide',!view);$('#s-edit').classList.toggle('hide',!view);
+  const view=!memo&&(isDesk()||matchMedia('(min-width:900px)').matches)&&(sums[k]||'').trim();$('#s-pop').classList.toggle('view',!!view);$('#s-pop').classList.toggle('memo',memo);$('#s-view').classList.toggle('hide',!view);$('#s-edit').classList.toggle('hide',!view);
   if(view){$('#s-view').innerHTML=sumHTML(sums[k].trim())}
   setTimeout(()=>{if(view)sumViewFit();else{dkFit($('#s-text'));dkScrUpd($('#s-pop .sheet'))}},0);
   $('#s-msg').textContent=sumOK?'':'저장소 코드(Code.gs)를 새 버전으로 올려야 저장돼요';
@@ -1478,7 +1478,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span style="align-self:center;font-size:11px;color:#fff9;padding:0 4px">v20</span><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
