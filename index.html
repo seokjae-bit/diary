@@ -95,6 +95,13 @@ body.desk #c-day.dk-pop .todos .mv{min-height:32px;padding:0 10px;font-size:12px
 body.desk #c-day.dk-pop .todos .rm{min-height:32px;width:32px}
 body.desk #c-day.dk-pop .todos input{width:22px;height:22px}
 body.desk #c-day.dk-pop h3{margin:6px 0 8px}
+body.desk #s-pop .sheet,body.desk #c-day.dk-pop{scrollbar-width:none;-ms-overflow-style:none}
+body.desk #s-pop .sheet::-webkit-scrollbar,body.desk #c-day.dk-pop::-webkit-scrollbar,body.desk #s-text::-webkit-scrollbar{display:none}
+body.desk #s-pop .sheet{max-height:92vh;overflow:auto;background:rgba(18,21,43,.96)}
+body.desk #s-text{resize:none;overflow:hidden;min-height:120px;font-size:15px;line-height:1.6;background:rgba(255,255,255,.06);color:#fff}
+.dk-scr{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;padding:8px 0 2px;pointer-events:none}
+.dk-scr button{pointer-events:auto;width:48px;min-height:40px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(74,91,184,.85);color:#fff;font-size:18px}
+.dk-scr button:disabled{opacity:.25}
 body.desk input,body.desk textarea{user-select:text}
 body.desk .day,body.desk .smc,body.desk .msum,body.desk .cal-h>button,body.desk .dk-bar button,body.desk .dk-bar label{cursor:pointer}
 body.desk .day.past{background:rgba(22,26,52,.26)}
@@ -907,7 +914,7 @@ function renderMsum(y,m,g0,cells){
   $('#c-msum').innerHTML=h;
 }
 let sumKey=null;
-function openSum(k){sumKey=k;$('#s-title').textContent=sumLabel(k);$('#s-text').value=sums[k]||'';
+function openSum(k){sumKey=k;$('#s-title').textContent=sumLabel(k);$('#s-text').value=sums[k]||'';setTimeout(()=>{dkFit($('#s-text'));dkScrUpd($('#s-pop .sheet'))},0);
   $('#s-msg').textContent=sumOK?'':'저장소 코드(Code.gs)를 새 버전으로 올려야 저장돼요';
   $('#s-pop').classList.remove('hide');document.body.style.overflow='hidden';setTimeout(()=>$('#s-text').focus(),50)}
 function closeSum(){$('#s-pop').classList.add('hide');document.body.style.overflow='';sumKey=null}
@@ -1390,6 +1397,7 @@ function renderDay(){
   <div class="blk"><h4>이번 주 메모 <small>${wkLabel(weekStart(k))}</small></h4>${wmHTML(weekStart(k),'big')}<div class="wm-st" data-week="${weekStart(k)}"></div></div>
   <div class="blk"><h4>일기</h4>${wrote?`<div class="dprev">${esc(p.body||p.secs.map(s=>s.name+': '+s.items.join(', ')).join('\n'))}</div><div class="acts"><button type="button" data-open="${k}">전체 보기</button><button type="button" data-edit="${k}">고쳐 쓰기</button></div>`:(k<=t?`<p class="muted" style="margin:0">이날 쓴 일기가 없어요</p><div class="acts"><button type="button" data-edit="${k}">이날 일기 쓰기</button></div>`:'<p class="muted" style="margin:0">아직 오지 않은 날이에요</p>')}</div>
   </div>`;
+  if($('#c-day').classList.contains('dk-pop'))setTimeout(()=>dkScrUpd($('#c-day')),0);
 }
 $('#c-prev').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderCal()});
 $('#c-next').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderCal()});
@@ -1404,7 +1412,7 @@ $('#c-day').addEventListener('submit',ev=>{
 });
 $('#c-day').addEventListener('change',ev=>{if(ev.target.id==='c-kind'){const r=$('#c-rep');if(r)r.disabled=ev.target.value==='t';$('#c-text').placeholder=ev.target.value==='t'?'할 일 추가':'예정 추가'}});
 $('#c-day').addEventListener('click',ev=>{if(ev.target.closest('[data-dkx]'))dkDayClose()});
-function dkDayOpen(){$('#c-day').classList.add('dk-pop');let b=$('#dk-back');if(!b){b=document.createElement('div');b.id='dk-back';b.addEventListener('click',dkDayClose);document.querySelector('.wrap').appendChild(b)}b.hidden=false;setTimeout(()=>{const t=$('#c-text');if(t)t.focus()},50)}
+function dkDayOpen(){$('#c-day').classList.add('dk-pop');setTimeout(()=>dkScrUpd($('#c-day')),0);let b=$('#dk-back');if(!b){b=document.createElement('div');b.id='dk-back';b.addEventListener('click',dkDayClose);document.querySelector('.wrap').appendChild(b)}b.hidden=false;setTimeout(()=>{const t=$('#c-text');if(t)t.focus()},50)}
 function dkDayClose(){$('#c-day').classList.remove('dk-pop');const b=$('#dk-back');if(b)b.hidden=true}
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#c-day').classList.contains('dk-pop'))dkDayClose()});
 wireList($('#c-list'),ev=>ev.target.closest('[data-day]').dataset.day,m=>{$('#c-lmsg').textContent=m||''});
@@ -1483,6 +1491,16 @@ function deskInit(){
   setInterval(()=>{const t=today();if(t!==lastDay){lastDay=t;calM=null;sel=null;render()}},60*1000);
 }
 ['dragstart','selectstart'].forEach(t=>document.addEventListener(t,ev=>{if(document.body.classList.contains('desk')&&!ev.target.closest?.('input,textarea')&&!(ev.target.parentElement&&ev.target.parentElement.closest('input,textarea')))ev.preventDefault()}));
+const isDesk=()=>document.body.classList.contains('desk');
+function dkFit(t){if(!isDesk()||!t)return;t.style.height='auto';t.style.height=(t.scrollHeight+4)+'px'}
+function dkScrUpd(box){if(!box)return;let c=box.querySelector(':scope > .dk-scr');
+  if(!isDesk()){if(c)c.remove();return}
+  if(!c){c=document.createElement('div');c.className='dk-scr';c.innerHTML='<button type="button" data-scr="-1" aria-label="위로">▲</button><button type="button" data-scr="1" aria-label="아래로">▼</button>';box.appendChild(c)}
+  const over=box.scrollHeight>box.clientHeight+4;c.style.display=over?'':'none';
+  c.querySelector('[data-scr="-1"]').disabled=box.scrollTop<=2;c.querySelector('[data-scr="1"]').disabled=box.scrollTop+box.clientHeight>=box.scrollHeight-2}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-scr]');if(!b)return;const box=b.closest('.sheet,#c-day');box.scrollBy({top:(+b.dataset.scr)*box.clientHeight*.7});setTimeout(()=>dkScrUpd(box),80)});
+document.addEventListener('scroll',ev=>{const t=ev.target;if(t.nodeType===1&&(t.matches('#s-pop .sheet')||t.id==='c-day'))dkScrUpd(t)},true);
+document.addEventListener('input',ev=>{if(ev.target.id==='s-text'&&isDesk()){dkFit(ev.target);dkScrUpd($('#s-pop .sheet'))}});
 let dkWheelT=0;
 document.addEventListener('wheel',ev=>{if(!document.body.classList.contains('desk'))return;if(ev.target.closest('#c-day.dk-pop,.dk-set,.pop .sheet,textarea'))return;
   ev.preventDefault();const now=Date.now();if(now-dkWheelT<450||Math.abs(ev.deltaY)<20)return;dkWheelT=now;$(ev.deltaY>0?'#c-next':'#c-prev').click()},{passive:false});
