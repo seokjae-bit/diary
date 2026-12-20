@@ -118,6 +118,9 @@ body.desk .smc{background:rgba(60,50,120,calc(var(--dk-a,.5)*.9));border-color:r
 body.desk .smc.empty{background:rgba(22,26,52,calc(var(--dk-a,.5)*.5))}
 body.desk .wm{background:rgba(80,68,20,calc(var(--dk-a,.5)*.8));border-color:rgba(240,199,90,.45);color:#fff8e0}
 body.desk .wm::placeholder{color:rgba(255,240,190,.6)}
+.wmb{width:100%;height:100%;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:start;padding:7px 9px;border:1px dashed rgba(240,199,90,.45);border-radius:10px;background:rgba(80,68,20,calc(var(--dk-a,.5)*.8));color:#fff8e0;font:13px/1.5 "Gowun Dodum",sans-serif;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;cursor:pointer}
+.wmb.blank{color:rgba(255,240,190,.6)}
+body.desk #s-pop.memo #s-text{min-height:45vh;background:rgba(255,248,224,.06)}
 body.desk .msum{background:rgba(60,50,120,calc(var(--dk-a,.5)*.85));border-color:rgba(201,192,255,.35)}
 body.desk .msum.empty{background:rgba(22,26,52,calc(var(--dk-a,.5)*.5))}
 .dk-set{position:fixed;right:14px;top:56px;z-index:31;width:280px;padding:14px 16px;border-radius:14px;background:rgba(18,21,43,.96);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px}
@@ -598,7 +601,7 @@ mark{background:#e0533d33;color:inherit;border-radius:3px}
   </div>
 </section>
 
-<div class="pop hide" id="s-pop" role="dialog" aria-modal="true" aria-label="요약 저장"><div class="sheet"><div class="dt"><b id="s-title"></b><button type="button" id="s-x" aria-label="닫기" style="width:44px;padding:0;border:0;background:var(--fill)">✕</button></div><p class="muted" style="margin:0 0 10px">Claude에게 받은 요약을 붙여 넣고 저장하세요. 일정 달력 왼쪽과 돌아보기 탭에 보여요.</p><div id="s-view" class="hide"></div><textarea id="s-text" aria-label="요약 내용"></textarea><div class="acts"><button type="button" id="s-edit" class="hide">고치기</button><button type="button" class="pri" id="s-save">저장</button> <span class="muted" id="s-msg"></span></div></div></div>
+<div class="pop hide" id="s-pop" role="dialog" aria-modal="true" aria-label="요약 저장"><div class="sheet"><div class="dt"><b id="s-title"></b><button type="button" id="s-x" aria-label="닫기" style="width:44px;padding:0;border:0;background:var(--fill)">✕</button></div><p class="muted" id="s-hint" style="margin:0 0 10px">Claude에게 받은 요약을 붙여 넣고 저장하세요. 일정 달력 왼쪽과 돌아보기 탭에 보여요.</p><div id="s-view" class="hide"></div><textarea id="s-text" aria-label="요약 내용"></textarea><div class="acts"><button type="button" id="s-edit" class="hide">고치기</button><button type="button" class="pri" id="s-save">저장</button> <span class="muted" id="s-msg"></span></div></div></div>
 <section id="v-calendar" class="hide">
   <div class="cal-h">
     <button type="button" id="c-prev" aria-label="이전 달">‹</button>
@@ -893,7 +896,7 @@ $('#lk-body').addEventListener('click',ev=>{
     function fb(){const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(x){$('#lk-msg').textContent='복사하지 못했어요'}ta.remove()}}
 });
 /* ---------- 요약 저장 (주간 W:주 시작일 · 월간 M:yyyy-MM) ---------- */
-const sumLabel=k=>{if(k[0]==='M'){const[y,m]=k.slice(2).split('-');return (+y)+'년 '+(+m)+'월 요약'}return wkLabel(k.slice(2))+' 주간 요약'};
+const sumLabel=k=>{if(k[0]==='K')return wkLabel(k.slice(2))+' 주간 메모';if(k[0]==='M'){const[y,m]=k.slice(2).split('-');return (+y)+'년 '+(+m)+'월 요약'}return wkLabel(k.slice(2))+' 주간 요약'};
 const SUMH=/^\s*(?:🎯|✅|🔁|💡|🙏|📝|📌|⭐|🌱|💪)/u;
 function focusOf(v){const L=String(v||'').split('\n'),i=L.findIndex(l=>/^\s*🎯/u.test(l));if(i<0)return null;const out=[];
   for(const l of L.slice(i+1)){if(SUMH.test(l))break;const t=l.trim();if(t&&!/^\d+[.)]\s*$/.test(t))out.push(t);if(out.length>=3)break}return out.length?{h:L[i].trim(),items:out}:null}
@@ -922,8 +925,9 @@ function sumViewFit(){const v=$('#s-view'),sh=$('#s-pop .sheet');const zm=parseF
   let fs=17;v.style.fontSize=fs+'px';while(fs>10&&(v.scrollWidth>v.clientWidth+2||v.scrollHeight>v.clientHeight+2)){fs-=.5;v.style.fontSize=fs+'px'}
   // shrink height to content
   let h=maxH;while(h>120){v.style.height=(h-20)+'px';if(v.scrollWidth>v.clientWidth+2||v.scrollHeight>v.clientHeight+2){v.style.height=h+'px';break}h-=20}}
-function openSum(k){sumKey=k;$('#s-title').textContent=sumLabel(k);$('#s-text').value=sums[k]||'';
-  const view=isDesk()&&(sums[k]||'').trim();$('#s-pop').classList.toggle('view',!!view);$('#s-view').classList.toggle('hide',!view);$('#s-edit').classList.toggle('hide',!view);
+function openSum(k){sumKey=k;$('#s-title').textContent=sumLabel(k);const memo=k[0]==='K';$('#s-text').value=memo?(weeks[k.slice(2)]||''):(sums[k]||'');
+  $('#s-hint').textContent=memo?'자유롭게 적고 [저장]을 누르세요.':'Claude에게 받은 요약을 붙여 넣고 저장하세요. 일정 달력 왼쪽과 돌아보기 탭에 보여요.';$('#s-text').placeholder=memo?'이번 주 메모':'';
+  const view=!memo&&isDesk()&&(sums[k]||'').trim();$('#s-pop').classList.toggle('view',!!view);$('#s-pop').classList.toggle('memo',memo);$('#s-view').classList.toggle('hide',!view);$('#s-edit').classList.toggle('hide',!view);
   if(view){$('#s-view').innerHTML=sumHTML(sums[k].trim())}
   setTimeout(()=>{if(view)sumViewFit();else{dkFit($('#s-text'));dkScrUpd($('#s-pop .sheet'))}},0);
   $('#s-msg').textContent=sumOK?'':'저장소 코드(Code.gs)를 새 버전으로 올려야 저장돼요';
@@ -933,6 +937,7 @@ $('#s-pop').addEventListener('click',ev=>{if(ev.target.id==='s-pop'||ev.target.c
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sumKey)closeSum()});
 $('#s-edit').addEventListener('click',()=>{$('#s-pop').classList.remove('view');$('#s-view').classList.add('hide');$('#s-edit').classList.add('hide');dkFit($('#s-text'));dkScrUpd($('#s-pop .sheet'));$('#s-text').focus()});
 $('#s-save').addEventListener('click',()=>{const k=sumKey;if(!k)return;const v=$('#s-text').value.replace(/\s+$/,'');
+  if(k[0]==='K'){const w=k.slice(2);weeks[w]=v;closeSum();render();store.saveWeek(w,v).then(ok=>{if(!ok)alert('메모를 저장하지 못했어요. 다시 시도해 주세요.')});return}
   if(!sumOK){$('#s-msg').textContent='저장소 코드(Code.gs)를 새 버전으로 올려야 저장돼요';return}
   sums[k]=v;$('#s-msg').textContent='저장 중…';closeSum();render();
   store.saveSum(k,v).then(ok=>{if(!ok){alert('요약을 저장하지 못했어요. 다시 시도해 주세요.')}})});
@@ -1353,7 +1358,7 @@ let cPast=false,cMode='grid';try{cMode=localStorage.getItem('nightDiary.cmode')|
 /* ---------- 주간 메모 (일요일 시작 주) ---------- */
 const weekStart=d=>addDays(d,-parseD(d).getDay());
 const wkLabel=k=>{const a=parseD(k),b=parseD(addDays(k,6));return (a.getMonth()+1)+'/'+a.getDate()+' ~ '+(b.getMonth()+1)+'/'+b.getDate()};
-const wmHTML=(k,cls)=>`<textarea class="wm ${cls||''}" data-week="${k}" placeholder="이번 주 메모 (${wkLabel(k)})" aria-label="${wkLabel(k)} 주간 메모">${esc(weeks[k]||'')}</textarea>`;
+const wmHTML=(k,cls)=>(!cls&&document.body.classList.contains('desk'))?`<button type="button" class="wmb${(weeks[k]||'').trim()?'':' blank'}" data-sum="K:${k}" aria-label="${wkLabel(k)} 주간 메모 열기">${(weeks[k]||'').trim()?esc(weeks[k]):'이번 주 메모 ('+wkLabel(k)+')'}</button>`:`<textarea class="wm ${cls||''}" data-week="${k}" placeholder="이번 주 메모 (${wkLabel(k)})" aria-label="${wkLabel(k)} 주간 메모">${esc(weeks[k]||'')}</textarea>`;
 const wmTimers={};
 function wmSave(k){clearTimeout(wmTimers[k]);delete wmTimers[k];const v=weeks[k]||'';document.querySelectorAll('.wm-st[data-week="'+k+'"]').forEach(x=>x.textContent='저장 중…');store.saveWeek(k,v).then(ok=>document.querySelectorAll('.wm-st[data-week="'+k+'"]').forEach(x=>x.textContent=ok?'저장됨 ✓':'저장 실패 — 다시 시도해 주세요'))}
 $('#v-calendar').addEventListener('input',ev=>{const t=ev.target;if(!t.classList.contains('wm'))return;const k=t.dataset.week;weeks[k]=t.value;
