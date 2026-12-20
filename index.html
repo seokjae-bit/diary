@@ -132,6 +132,34 @@ body.desk .msum.empty{background:rgba(22,26,52,calc(var(--dk-a,.5)*.5))}
 .dk-bar{position:fixed;right:14px;top:10px;display:flex;gap:6px;opacity:.85;z-index:30}
 .dk-bar:hover{opacity:1}
 .dk-bar button,.dk-bar label{min-height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(22,26,52,.6);color:#fff;font-size:13px;display:flex;align-items:center;cursor:pointer}
+
+/* 바탕화면 라이트 모드 */
+body.desk.dl{--paper:rgba(255,255,255,var(--dk-a,.5));--bg:rgba(255,255,255,.35);--line:rgba(30,37,84,.18);--fill:rgba(30,37,84,.07);--ink:#1d2554;--soft:#4d5376;background-color:#e9ecf5}
+body.desk.dl .cal-h h2{color:#1d2554;text-shadow:0 1px 8px #fff9}
+body.desk.dl .cal-h>button{background:rgba(255,255,255,.75);border-color:rgba(30,37,84,.2);color:#1d2554}
+body.desk.dl .dow{color:#1d2554;text-shadow:0 1px 6px #fffa}
+body.desk.dl .day.past{background:rgba(255,255,255,calc(var(--dk-a,.5)*.55))}
+body.desk.dl .day.today{background:rgba(214,220,255,calc(var(--dk-a,.5)*.9 + .05));border-color:#5b6ad0}
+body.desk.dl .day.sun .dn,body.desk.dl .day.hol .dn,body.desk.dl .day .hn,body.desk.dl #c-dow .dow.su{color:#c8372a}
+body.desk.dl .day.sat .dn,body.desk.dl #c-dow .dow.sa{color:#3a52c4}
+body.desk.dl #c-dow .dow.smh{color:#5a48b0}body.desk.dl #c-dow .dow.wkh{color:#8a6400}
+body.desk.dl .smc,body.desk.dl .msum{background:rgba(238,234,255,calc(var(--dk-a,.5)*.9));border-color:rgba(110,90,200,.35)}
+body.desk.dl .smc.empty,body.desk.dl .msum.empty{background:rgba(255,255,255,calc(var(--dk-a,.5)*.5))}
+body.desk.dl .wm,body.desk.dl .wmb{background:rgba(255,244,205,calc(var(--dk-a,.5)*.85));border-color:rgba(190,140,20,.5);color:#4a3a00}
+body.desk.dl .wmb.blank,body.desk.dl .wm::placeholder{color:rgba(100,80,10,.65)}
+body.desk.dl #c-day.dk-pop,body.desk.dl #s-pop .sheet{background:rgba(255,255,255,.97);border-color:rgba(30,37,84,.15)}
+body.desk.dl #s-text{background:rgba(30,37,84,.04);color:#1d2554}
+body.desk.dl #s-pop.memo #s-text{background:rgba(255,244,205,.4)}
+body.desk.dl #c-day .mini select,body.desk.dl #c-day .mini input{background:#fff;color:#1d2554;border-color:rgba(30,37,84,.3)}
+body.desk.dl .dk-x{background:rgba(30,37,84,.06);border-color:rgba(30,37,84,.2);color:#1d2554}
+body.desk.dl .dk-set{background:rgba(255,255,255,.97);border-color:rgba(30,37,84,.15);color:#1d2554}
+body.desk.dl .dk-set .step button,body.desk.dl .dk-set .pos button{background:rgba(30,37,84,.05);border-color:rgba(30,37,84,.2);color:#1d2554}
+body.desk.dl .dk-set .pos button[aria-pressed=true]{background:#4a5bb8;color:#fff}
+body.desk.dl .dk-set input[type=range]{accent-color:#4a5bb8}
+body.desk.dl .dk-bar button,body.desk.dl .dk-bar label{background:rgba(255,255,255,.75);border-color:rgba(30,37,84,.2);color:#1d2554}
+body.desk.dl .dk-ver{color:#1d2554aa}
+body.desk.dl #dk-back{background:#0003}
+.dk-ver{align-self:center;font-size:11px;color:#fff9;padding:0 4px}
 </style>
 <div class="wrap">
 <header>
@@ -1478,14 +1506,14 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span style="align-self:center;font-size:11px;color:#fff9;padding:0 4px">v20</span><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v21</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
   $('#dk-reload').addEventListener('click',()=>load());
   bgGet().then(b=>{if(b)bgShow(b)});
   // 크기·위치·글자 크기 (이 화면에만 저장)
-  const DS={w:100,h:100,z:100,t:50,p:'c',...(()=>{try{return JSON.parse(localStorage.getItem('nd.desk')||'{}')}catch(x){return{}}})()};
+  const DS={w:100,h:100,z:100,t:50,p:'c',m:'d',...(()=>{try{return JSON.parse(localStorage.getItem('nd.desk')||'{}')}catch(x){return{}}})()};
   const POS=[['tl','왼쪽 위'],['t','위'],['tr','오른쪽 위'],['l','왼쪽'],['c','가운데'],['r','오른쪽'],['bl','왼쪽 아래'],['b','아래'],['br','오른쪽 아래']];
   function dsApply(){const w=document.querySelector('.wrap'),p=DS.p;
     Object.assign(w.style,{position:'fixed',width:DS.w+'vw',height:DS.h+'vh',zoom:DS.z/100,
@@ -1494,6 +1522,8 @@ function deskInit(){
     if(DS.z!==100){w.style.width=(DS.w*100/DS.z)+'vw';w.style.height=(DS.h*100/DS.z)+'vh';
       if(!/[lr]/.test(p))w.style.left=((100-DS.w)/2*100/DS.z)+'vw';if(!/[tb]/.test(p))w.style.top=((100-DS.h)/2*100/DS.z)+'vh'}
     document.body.style.setProperty('--dk-a',(1-DS.t/100).toFixed(2));
+    const lt=DS.m==='l';document.body.classList.toggle('dl',lt);document.documentElement.style.colorScheme=lt?'light':'dark';
+    const mb=$('#dk-mode');if(mb)mb.textContent=lt?'🌙 다크':'☀️ 라이트';
     try{localStorage.setItem('nd.desk',JSON.stringify(DS))}catch(x){}}
   const set=document.createElement('div');set.className='dk-set hide';
   const stp=(k,lab,mn,mx,st)=>`<div>${lab} <b id="ds-${k}v"></b></div><div class="step"><button type="button" data-ds="${k}" data-d="-${st}" aria-label="${lab} 줄이기">−</button><input type="range" id="ds-${k}" min="${mn}" max="${mx}" step="${st}"><button type="button" data-ds="${k}" data-d="${st}" aria-label="${lab} 늘리기">+</button></div>`;
@@ -1503,6 +1533,7 @@ function deskInit(){
   set.addEventListener('input',ev=>{const m=ev.target.id.match(/^ds-([whzt])$/);if(!m)return;DS[m[1]]=+ev.target.value;dsPaint();dsApply()});
   set.addEventListener('click',ev=>{const st=ev.target.closest('[data-ds]');if(st){const k=st.dataset.ds,el=$('#ds-'+k);DS[k]=Math.max(+el.min,Math.min(+el.max,DS[k]+(+st.dataset.d)));dsPaint();dsApply();return}const b=ev.target.closest('[data-p]');if(!b)return;DS.p=b.dataset.p;dsPaint();dsApply()});
   $('#dk-size').addEventListener('click',()=>{set.classList.toggle('hide');dsPaint()});
+  $('#dk-mode').addEventListener('click',()=>{DS.m=DS.m==='l'?'d':'l';dsApply()});
   dsApply();
   let lastDay=today();
   setInterval(()=>{const t=today();if(t!==lastDay){lastDay=t;calM=null;sel=null}load()},10*60*1000);
@@ -1522,7 +1553,7 @@ document.addEventListener('input',ev=>{if(ev.target.id==='s-text'&&isDesk()){dkF
 let dkWheelT=0;
 document.addEventListener('wheel',ev=>{if(!document.body.classList.contains('desk'))return;if(ev.target.closest('#c-day.dk-pop,.dk-set,.pop .sheet,textarea'))return;
   ev.preventDefault();const now=Date.now();if(now-dkWheelT<450||Math.abs(ev.deltaY)<20)return;dkWheelT=now;$(ev.deltaY>0?'#c-next':'#c-prev').click()},{passive:false});
-function deskOff(){document.body.classList.remove('desk');document.documentElement.style.colorScheme='';document.body.style.backgroundImage='';
+function deskOff(){document.body.classList.remove('desk','dl');document.documentElement.style.colorScheme='';document.body.style.backgroundImage='';
   document.querySelectorAll('.dk-bar,.dk-set').forEach(x=>x.remove());document.querySelector('.wrap').removeAttribute('style');show('today')}
 window.__desk=on=>{const is=document.body.classList.contains('desk');if(on&&!is){deskInit();show('calendar')}else if(!on&&is)deskOff()};
 if(DESK)deskInit();
