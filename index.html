@@ -1008,7 +1008,7 @@ $('#s-save').addEventListener('click',()=>{const k=sumKey;if(!k)return;const v=$
   if(k[0]==='K'){const w=k.slice(2);weeks[w]=v;closeSum();render();store.saveWeek(w,v).then(ok=>{if(!ok)alert('메모를 저장하지 못했어요. 다시 시도해 주세요.')});return}
   if(!sumOK){$('#s-msg').textContent='저장소 코드(Code.gs)를 새 버전으로 올려야 저장돼요';return}
   sums[k]=v;$('#s-msg').textContent='저장 중…';closeSum();render();
-  store.saveSum(k,v).then(ok=>{if(!ok){alert('요약을 저장하지 못했어요. 다시 시도해 주세요.')}})});
+  store.saveSum(k,v).then(ok=>{if(!ok){alert(k==='L:core'?'ψυχή를 저장하지 못했어요.\n\nApps Script에 새 Code.gs를 붙여 넣고 [배포 관리 → ✏️ → 새 버전]으로 배포했는지 확인해 주세요.':'요약을 저장하지 못했어요. 다시 시도해 주세요.')}})});
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sum]');if(b){ev.preventDefault();openSum(b.dataset.sum)}});
 /* ---------- 내보내기 ---------- */
 function xRange(){
@@ -1577,7 +1577,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v29</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v30</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
