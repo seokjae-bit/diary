@@ -197,6 +197,12 @@ body.desk .cpop{background:rgba(18,21,43,.97)}body.desk.dl .cpop{background:#fff
 .lgk .lge{margin:12px 0 0;font-size:14px;line-height:1.6;opacity:.75}
 .lgk ol:empty{display:none}
 .lgk ol:not(:empty)+.lge{display:none}
+
+/* 오늘은 건너뛰기 */
+.todos li.sk .tt{text-decoration:line-through;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
+.todos .skb{color:var(--soft)}
+.todos .mv .ln{display:none}@media(max-width:600px){.todos .mv .lw{display:none}.todos .mv .ln{display:inline}.todos .mv{padding:0 8px}}
+.day .el.sk{opacity:.5;text-decoration:line-through}
 </style>
 <div class="wrap">
 <header>
@@ -1026,7 +1032,7 @@ function xData(){
   evs.sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time));
   return{ds,evs,label};
 }
-const st=x=>x.d===true?'완료':x.d==='p'?'미룸':'미완료';
+const st=x=>x.d===true?'완료':x.d==='p'?'미룸':x.d==='s'?'건너뜀':'미완료';
 function deliver(name,blob,type){
   const f=new File([blob],name,{type});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
@@ -1109,7 +1115,9 @@ let cAddCol='';
 function dayItems(day){
   const ev=evsOn(day).map(x=>({k:'e',id:x.id,time:x.time||'',t:x.text,d:!!x.done,rep:x.rep||'',c:x.c||''}));
   const td=(entries[addDays(day,-1)]?.todos||[]).map((x,i)=>({k:'t',i,t:x.t,d:x.d}));
-  return[...ev.filter(x=>x.time),...ev.filter(x=>!x.time),...td];
+  const sk=layouts[day]?.x||[],all=[...ev.filter(x=>x.time),...ev.filter(x=>!x.time),...td];
+  if(sk.length)all.forEach(x=>{if(x.d!==true&&x.d!=='p'&&sk.includes(keyOf(x)))x.d='s'});
+  return all;
 }
 const ref=x=>x.k==='e'?'e:'+x.id:'t:'+x.i;
 const keyOf=x=>x.k==='e'?'e:'+x.id:'t:'+x.t;
@@ -1123,9 +1131,10 @@ function arrange(day,list){
 function setSlot(day,key,slot){const L=layouts[day]||{};const n={...L,o:[...(L.o||[])],s:{...(L.s||{}),[key]:slot}};if(!n.o.includes(key))n.o.push(key);store.saveLayout(day,n)}
 function carry(day,nx,key,newKey){const sl=layouts[day]?.s?.[key];if(sl)setSlot(nx,newKey||key,sl)}
 function itemsHTML(list,drag){
-  return list.map(x=>{const p=x.d==='p',R=esc(ref(x));return `<li class="${p?'pp':''}${x.d===true?' dn':''}" data-key="${esc(keyOf(x))}">${drag?HANDLE:''}<label class="cb"><input type="checkbox" data-ref="${R}" ${x.d===true?'checked':''} ${p?'disabled':''}><span class="txt">${x.k==='e'?`<em class="tm${ecl(x.c)}">예정${x.time?' '+esc(x.time):''}</em>${x.rep?`<em class="rp">${REPL[x.rep]}</em>`:''}`:''}<span class="tt">${esc(x.t)}</span>${p?'<small>다음날로 미룸</small>':''}</span></label>${x.k==='e'?`<button type="button" class="cdot" data-cdot="${esc(x.id)}" aria-label="${esc(x.t)} 색 바꾸기, 지금 ${ecName(x.c)}" style="--sw:${ecSw(x.c)}"><i></i></button>`:''}<button type="button" class="mv" data-mv="${R}">${p?'되돌리기':'다음날로'}</button><button type="button" class="rm" data-del="${R}" data-rep="${x.rep||''}" aria-label="${esc(x.t)} 지우기">×</button></li>`}).join('');
+  return list.map(x=>{const p=x.d==='p',k=x.d==='s',R=esc(ref(x));return `<li class="${p||k?'pp':''}${k?' sk':''}${x.d===true?' dn':''}" data-key="${esc(keyOf(x))}">${drag?HANDLE:''}<label class="cb"><input type="checkbox" data-ref="${R}" ${x.d===true?'checked':''} ${p||k?'disabled':''}><span class="txt">${x.k==='e'?`<em class="tm${ecl(x.c)}">예정${x.time?' '+esc(x.time):''}</em>${x.rep?`<em class="rp">${REPL[x.rep]}</em>`:''}`:''}<span class="tt">${esc(x.t)}</span>${p?'<small>다음날로 미룸</small>':k?'<small>오늘은 건너뜀</small>':''}</span></label>${x.k==='e'?`<button type="button" class="cdot" data-cdot="${esc(x.id)}" aria-label="${esc(x.t)} 색 바꾸기, 지금 ${ecName(x.c)}" style="--sw:${ecSw(x.c)}"><i></i></button>`:''}${k?`<button type="button" class="mv" data-sk="${esc(keyOf(x))}">되돌리기</button>`:`${p||x.d===true?'':`<button type="button" class="mv skb" data-sk="${esc(keyOf(x))}" aria-label="${esc(x.t)} 오늘은 건너뛰기"><span class="lw">건너뛰기</span><span class="ln">패스</span></button>`}<button type="button" class="mv" data-mv="${R}">${p?'되돌리기':'<span class="lw">다음날로</span><span class="ln">내일로</span>'}</button>`}<button type="button" class="rm" data-del="${R}" data-rep="${x.rep||''}" aria-label="${esc(x.t)} 지우기">×</button></li>`}).join('');
 }
-function progressOf(list){const act=list.filter(x=>x.d!=='p');return{act:act.length,done:act.filter(x=>x.d===true).length,pp:list.length-act.length}}
+function progressOf(list){const act=list.filter(x=>x.d!=='p'&&x.d!=='s');return{act:act.length,done:act.filter(x=>x.d===true).length,pp:list.filter(x=>x.d==='p').length,sk:list.filter(x=>x.d==='s').length}}
+function skipItem(day,key){const L=layouts[day]||{},x=new Set(L.x||[]),on=!x.has(key);on?x.add(key):x.delete(key);store.saveLayout(day,{...L,o:[...(L.o||[])],s:{...(L.s||{})},x:[...x]});return on?'오늘은 건너뛰었어요':'되돌렸어요'}
 function findItem(day,r){
   if(r.startsWith('e:'))return events.find(x=>x.id===r.slice(2));
   const e=entries[addDays(day,-1)];return e?.todos[+r.slice(2)];
@@ -1202,6 +1211,7 @@ function wireList(box,gd,msg){
     const r=ev.target.closest('[data-del]');if(r){
       if(r.dataset.rep){const li=r.closest('li');if(li.querySelector('.delc'))return;const d=document.createElement('div');d.className='delc';const R=esc(r.dataset.del);d.innerHTML=`<span>반복 일정 지우기:</span><button type="button" data-delmode="one" data-ref="${R}">이번만</button><button type="button" data-delmode="after" data-ref="${R}">이날부터</button><button type="button" data-delmode="all" data-ref="${R}">전부</button><button type="button" data-delx>취소</button>`;li.after(d);return}
       if(armDel(r)){deleteItem(getDay(),r.dataset.del);msg('지웠어요')}return}
+    const kb=ev.target.closest('[data-sk]');if(kb){msg(skipItem(getDay(),kb.dataset.sk));return}
     const m=ev.target.closest('[data-mv]');if(m)msg(moveItem(getDay(),m.dataset.mv));
   });
 }
@@ -1224,9 +1234,9 @@ function renderToday(){
   const list=dayItems(t);
   $('#t-empty').classList.add('hide');
   $('#t-prog-w').classList.toggle('hide',!list.length);
-  const{act,done,pp}=progressOf(list);
+  const{act,done,pp,sk}=progressOf(list);
   $('#t-prog').style.width=act?(done/act*100)+'%':'0';
-  $('#t-count').textContent=list.length?(act&&done===act?'다 끝냈어요! ':'')+done+' / '+act+' 완료'+(pp?' · 내일로 미룬 일 '+pp:''):'';
+  $('#t-count').textContent=list.length?(act&&done===act?'다 끝냈어요! ':'')+done+' / '+act+' 완료'+(pp?' · 내일로 미룬 일 '+pp:'')+(sk?' · 건너뛴 일 '+sk:''):'';
   arrange(t,list);
   const ppl=list.filter(x=>x.d==='p');
   $('#t-list').innerHTML=SLOTS.map(([k,n])=>{const it=list.filter(x=>x.slot===k&&x.d!=='p');if(k==='n'&&!it.length)return'';
@@ -1480,7 +1490,7 @@ function renderCal(){
     const wrote=e&&(parse(e.text).body.trim());
     const lines=it.filter(x=>x.d!=='p').sort((a,b)=>(a.d===true)-(b.d===true)).slice(0,2);
     const dw=(first+d-1)%7,hn=HOL[k];
-    h+=`<button type="button" class="day${dw===0?' sun':''}${dw===6?' sat':''}${hn?' hol':''}${wrote?' wrote':''}${k===t?' today':''}${k===sel?' sel':''}${k<t?' past':''}" data-k="${k}" aria-label="${nice(k)}${hn?', '+esc(hn):''}${act?', 할 일 '+done+'/'+act:''}${wrote?', 일기 있음':''}"><span class="dn">${d}</span>${hn?`<span class="hn">${esc(hn)}</span>`:''}${lines.map(x=>`<span class="el${x.k==='t'?' t':''}${x.k==='e'?ecl(x.c):''}${x.d===true?' ok':''}">${x.time?`<span class="et">${esc(x.time)} </span>`:''}${esc(x.t)}</span>`).join('')}${act>2?`<span class="el more">+${act-2}</span>`:''}${act?`<span class="tp${done===act?' ok':''}">${done}/${act}</span>`:''}</button>`;
+    h+=`<button type="button" class="day${dw===0?' sun':''}${dw===6?' sat':''}${hn?' hol':''}${wrote?' wrote':''}${k===t?' today':''}${k===sel?' sel':''}${k<t?' past':''}" data-k="${k}" aria-label="${nice(k)}${hn?', '+esc(hn):''}${act?', 할 일 '+done+'/'+act:''}${wrote?', 일기 있음':''}"><span class="dn">${d}</span>${hn?`<span class="hn">${esc(hn)}</span>`:''}${lines.map(x=>`<span class="el${x.k==='t'?' t':''}${x.k==='e'?ecl(x.c):''}${x.d===true?' ok':''}${x.d==='s'?' sk':''}">${x.time?`<span class="et">${esc(x.time)} </span>`:''}${esc(x.t)}</span>`).join('')}${act>2?`<span class="el more">+${act-2}</span>`:''}${act?`<span class="tp${done===act?' ok':''}">${done}/${act}</span>`:''}</button>`;
     if(dw===6){h+=`<div class="wmc">${wmHTML(addDays(k,-6))}</div>`;if(d<n)h+=smcHTML(addDays(k,1))}
   }
   {const tail=(7-(first+n)%7)%7;for(let i=0;i<tail;i++)h+='<div class="day out"></div>';if(tail)h+=`<div class="wmc">${wmHTML(weekStart(y+'-'+pad(m+1)+'-'+pad(n)))}</div>`}
@@ -1577,7 +1587,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v30</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v31</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
