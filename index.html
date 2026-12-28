@@ -203,8 +203,42 @@ body.desk .cpop{background:rgba(18,21,43,.97)}body.desk.dl .cpop{background:#fff
 .todos .skb{color:var(--soft)}
 .todos .mv .ln{display:none}@media(max-width:600px){.todos .mv .lw{display:none}.todos .mv .ln{display:inline}.todos .mv{padding:0 8px}}
 .day .el.sk{opacity:.5;text-decoration:line-through}
+
+/* 폰 정리: 주간 메모 체크리스트 · 처리한 일 · 테마 */
+.themeb{flex:none;width:40px;height:40px;min-height:0;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:18px;display:grid;place-items:center;cursor:pointer}
+.todos .ia{display:flex;align-items:center;gap:4px;flex:none}
+.wmcard{background:light-dark(#fffbea,#2a2614);border:1px solid light-dark(#efdc9a,#5a4c1c);border-radius:16px;padding:12px 14px 6px;color:light-dark(#3d3000,#f3e6b8)}
+.wmcard .wmh{display:flex;align-items:center;gap:8px;min-height:36px}
+.wmcard .wmh b{flex:1;font-size:15px}.wmcard .wmh small{font-weight:400;opacity:.75;margin-left:4px}
+.wmcard .fedit{flex:none;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid light-dark(#e3cf86,#6a5a22);background:transparent;color:inherit;font-size:13px;cursor:pointer}
+.wml{list-style:none;margin:2px 0 4px;padding:0}
+.wml li+li{border-top:1px dashed light-dark(#ecdca6,#4a3f1a)}
+.wml label{display:flex;align-items:flex-start;gap:10px;padding:9px 0;cursor:pointer;line-height:1.45}
+.wml input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:light-dark(#9a7400,#e0b830)}
+.wml li.on span{text-decoration:line-through;opacity:.55}
+.wme{margin:4px 0 10px;font-size:14px;opacity:.75}
+.wkb .wmcard{margin-bottom:4px}
+.mtop-w{display:none}
+@media(max-width:600px){.mtop-w{display:block;margin-bottom:12px}.mtop-m{display:none}}
+.alldone{margin:6px 0;color:var(--soft);font-size:14px}
+details.dgrp{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--fill)}
+details.dgrp>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;cursor:pointer;color:var(--soft);font-size:14px}
+details.dgrp>summary::-webkit-details-marker{display:none}
+details.dgrp>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);opacity:.7}
+details.dgrp[open]>summary::after{transform:rotate(45deg)}
+details.dgrp>summary small{font-size:13px;padding:1px 8px;border-radius:99px;background:var(--paper)}
+details.dgrp .todos{border-radius:0 0 14px 14px;border-left:0;border-right:0;border-bottom:0;margin:0}
+@media(max-width:600px){
+  .todos li{flex-wrap:wrap;padding-right:6px}
+  .todos li label.cb{flex:1 1 calc(100% - 34px);min-height:40px;padding:8px 8px 0 12px}
+  .todos li .hd+label.cb{padding-left:2px}
+  .todos li .ia{flex:1 1 100%;justify-content:flex-end;padding:0 0 6px;margin-top:-4px}
+  .todos li .ia .mv,.todos li .ia .rm{min-height:32px}
+  .todos li .ia .rm{width:32px}
+}
 </style>
 <div class="wrap">
+<script>try{const t=localStorage.getItem('nd.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <header>
   <button type="button" class="brand" data-v="today" aria-label="오늘 탭으로"><span class="ribbon"></span>밤의 일기장</button>
   <nav>
@@ -214,6 +248,7 @@ body.desk .cpop{background:rgba(18,21,43,.97)}body.desk.dl .cpop{background:#fff
     <button type="button" data-v="look">돌아보기</button>
     <button type="button" data-v="read">모아보기</button>
   </nav>
+  <button type="button" id="theme-b" class="themeb" aria-label="화면 테마"></button>
 </header>
 <div id="note">불러오는 중…</div>
 
@@ -988,7 +1023,8 @@ function msumHTML(k,lab){const v=(sums[k]||'').trim(),f=k[0]==='M'?null:focusOf(
   return v?`<button type="button" class="msum" data-sum="${k}"><b>${esc(lab)}</b>${f?`<span class="mf">${focusHTML(f)}</span>`:`<span class="smt">${esc(v)}</span>`}</button>`
     :`<button type="button" class="msum empty" data-sum="${k}">＋ ${esc(lab)} 붙여넣기</button>`}
 function renderMsum(y,m,g0,cells){
-  let h=msumHTML('M:'+y+'-'+pad(m+1),(m+1)+'월 요약');
+  const t=today(),tw=t.slice(0,7)===y+'-'+pad(m+1)?weekStart(t):weekStart(y+'-'+pad(m+1)+'-01');
+  let h=`<div class="mtop-w">${wmList(tw,1)}</div><div class="mtop-m">${msumHTML('M:'+y+'-'+pad(m+1),(m+1)+'월 요약')}</div>`;
   const wk=[];for(let i=0;i<Math.ceil(cells/7);i++){const ws=addDays(g0,i*7);if((sums['W:'+ws]||'').trim())wk.push(msumHTML('W:'+ws,wkLabel(ws)))}
   h+=wk.length?`<div class="mwk">${wk.join('')}</div>`:'';
   $('#c-msum').innerHTML=h;
@@ -1131,7 +1167,7 @@ function arrange(day,list){
 function setSlot(day,key,slot){const L=layouts[day]||{};const n={...L,o:[...(L.o||[])],s:{...(L.s||{}),[key]:slot}};if(!n.o.includes(key))n.o.push(key);store.saveLayout(day,n)}
 function carry(day,nx,key,newKey){const sl=layouts[day]?.s?.[key];if(sl)setSlot(nx,newKey||key,sl)}
 function itemsHTML(list,drag){
-  return list.map(x=>{const p=x.d==='p',k=x.d==='s',R=esc(ref(x));return `<li class="${p||k?'pp':''}${k?' sk':''}${x.d===true?' dn':''}" data-key="${esc(keyOf(x))}">${drag?HANDLE:''}<label class="cb"><input type="checkbox" data-ref="${R}" ${x.d===true?'checked':''} ${p||k?'disabled':''}><span class="txt">${x.k==='e'?`<em class="tm${ecl(x.c)}">예정${x.time?' '+esc(x.time):''}</em>${x.rep?`<em class="rp">${REPL[x.rep]}</em>`:''}`:''}<span class="tt">${esc(x.t)}</span>${p?'<small>다음날로 미룸</small>':k?'<small>오늘은 건너뜀</small>':''}</span></label>${x.k==='e'?`<button type="button" class="cdot" data-cdot="${esc(x.id)}" aria-label="${esc(x.t)} 색 바꾸기, 지금 ${ecName(x.c)}" style="--sw:${ecSw(x.c)}"><i></i></button>`:''}${k?`<button type="button" class="mv" data-sk="${esc(keyOf(x))}">되돌리기</button>`:`${p||x.d===true?'':`<button type="button" class="mv skb" data-sk="${esc(keyOf(x))}" aria-label="${esc(x.t)} 오늘은 건너뛰기"><span class="lw">건너뛰기</span><span class="ln">패스</span></button>`}<button type="button" class="mv" data-mv="${R}">${p?'되돌리기':'<span class="lw">다음날로</span><span class="ln">내일로</span>'}</button>`}<button type="button" class="rm" data-del="${R}" data-rep="${x.rep||''}" aria-label="${esc(x.t)} 지우기">×</button></li>`}).join('');
+  return list.map(x=>{const p=x.d==='p',k=x.d==='s',R=esc(ref(x));return `<li class="${p||k?'pp':''}${k?' sk':''}${x.d===true?' dn':''}" data-key="${esc(keyOf(x))}">${drag?HANDLE:''}<label class="cb"><input type="checkbox" data-ref="${R}" ${x.d===true?'checked':''} ${p||k?'disabled':''}><span class="txt">${x.k==='e'?`<em class="tm${ecl(x.c)}">예정${x.time?' '+esc(x.time):''}</em>${x.rep?`<em class="rp">${REPL[x.rep]}</em>`:''}`:''}<span class="tt">${esc(x.t)}</span>${p?'<small>다음날로 미룸</small>':k?'<small>오늘은 건너뜀</small>':''}</span></label><span class="ia">${x.k==='e'?`<button type="button" class="cdot" data-cdot="${esc(x.id)}" aria-label="${esc(x.t)} 색 바꾸기, 지금 ${ecName(x.c)}" style="--sw:${ecSw(x.c)}"><i></i></button>`:''}${k?`<button type="button" class="mv" data-sk="${esc(keyOf(x))}">되돌리기</button>`:`${p||x.d===true?'':`<button type="button" class="mv skb" data-sk="${esc(keyOf(x))}" aria-label="${esc(x.t)} 오늘은 건너뛰기"><span class="lw">건너뛰기</span><span class="ln">패스</span></button>`}<button type="button" class="mv" data-mv="${R}">${p?'되돌리기':'<span class="lw">다음날로</span><span class="ln">내일로</span>'}</button>`}<button type="button" class="rm" data-del="${R}" data-rep="${x.rep||''}" aria-label="${esc(x.t)} 지우기">×</button></span></li>`}).join('');
 }
 function progressOf(list){const act=list.filter(x=>x.d!=='p'&&x.d!=='s');return{act:act.length,done:act.filter(x=>x.d===true).length,pp:list.filter(x=>x.d==='p').length,sk:list.filter(x=>x.d==='s').length}}
 function skipItem(day,key){const L=layouts[day]||{},x=new Set(L.x||[]),on=!x.has(key);on?x.add(key):x.delete(key);store.saveLayout(day,{...L,o:[...(L.o||[])],s:{...(L.s||{})},x:[...x]});return on?'오늘은 건너뛰었어요':'되돌렸어요'}
@@ -1216,6 +1252,11 @@ function wireList(box,gd,msg){
   });
 }
 
+/* 화면 테마: 자동 → 라이트 → 다크 */
+function themePaint(){const t=document.documentElement.dataset.theme||'auto',b=$('#theme-b');if(!b)return;b.textContent=t==='light'?'☀️':t==='dark'?'🌙':'🌓';b.title=b.ariaLabel='화면 테마: '+(t==='light'?'라이트':t==='dark'?'다크':'자동 (기기 설정)');
+  const col=t==='light'?'#fbfbf8':t==='dark'?'#12152b':null;document.querySelectorAll('meta[name=theme-color]').forEach((m,i)=>m.content=col||(i?'#12152b':'#fbfbf8'))}
+$('#theme-b').addEventListener('click',()=>{const r=document.documentElement,c=r.dataset.theme||'auto',n=c==='auto'?'light':c==='light'?'dark':'auto';if(n==='auto')delete r.dataset.theme;else r.dataset.theme=n;try{localStorage.setItem('nd.theme',n)}catch(e){}themePaint()});
+themePaint();
 /* 로고스: 매일 맨 위에 뜨는 삶의 핵심 */
 const logosList=()=>(sums['L:core']||'').split('\n').map(l=>l.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/,'').trim()).filter(Boolean);
 const foldGet=()=>{try{return JSON.parse(localStorage.getItem('nd.fold')||'{}')}catch(x){return{}}};
@@ -1296,6 +1337,13 @@ function enableDrag(box,getDay){
 enableDrag($('#t-list'),()=>today());
 /* 일정 탭 목록: 오늘 탭과 같은 순서(시간대 → 순서), 미룬 일은 맨 뒤 */
 const SRANK={n:0,a:1,b:2,c:3};
+let dgOpen=false;try{dgOpen=localStorage.getItem('nd.dgrp')==='1'}catch(e){}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('dgrp')){dgOpen=d.open;try{localStorage.setItem('nd.dgrp',d.open?'1':'0')}catch(x){}document.querySelectorAll('details.dgrp').forEach(z=>{if(z!==d)z.open=d.open})}},true);
+function todoBlock(day,it,cls){
+  const L=flatArr(day,it),a=L.filter(x=>x.d!==true&&x.d!=='p'&&x.d!=='s'),pr=L.filter(x=>!a.includes(x));
+  return (a.length?`<ul class="todos ${cls}" data-slot="*">${itemsHTML(a,true)}</ul>`:`<p class="alldone">다 처리했어요 ✓</p>`)
+   +(pr.length?`<details class="dgrp"${dgOpen?' open':''}><summary><span>처리한 일</span><small>${pr.length}</small></summary><ul class="todos ${cls}">${itemsHTML(pr,false)}</ul></details>`:'');
+}
 function flatArr(day,list){arrange(day,list);return list.sort((a,b)=>((a.d==='p')-(b.d==='p'))||(SRANK[a.slot]-SRANK[b.slot])||(a.ord-b.ord))}
 /* writer */
 const DKEY='nightDiary.draft.';
@@ -1452,6 +1500,17 @@ let cPast=false,cMode='grid';try{cMode=localStorage.getItem('nightDiary.cmode')|
 const weekStart=d=>addDays(d,-parseD(d).getDay());
 const wkLabel=k=>{const a=parseD(k),b=parseD(addDays(k,6));return (a.getMonth()+1)+'/'+a.getDate()+' ~ '+(b.getMonth()+1)+'/'+b.getDate()};
 const wmHTML=(k,cls)=>(!cls&&document.body.classList.contains('desk'))?`<button type="button" class="wmb${(weeks[k]||'').trim()?'':' blank'}" data-sum="K:${k}" aria-label="${wkLabel(k)} 주간 메모 열기">${(weeks[k]||'').trim()?esc(weeks[k]):'이번 주 메모 ('+wkLabel(k)+')'}</button>`:`<textarea class="wm ${cls||''}" data-week="${k}" placeholder="이번 주 메모 (${wkLabel(k)})" aria-label="${wkLabel(k)} 주간 메모">${esc(weeks[k]||'')}</textarea>`;
+/* 주간 메모 체크리스트: 줄 앞 '✓ ' = 체크 */
+const wmLines=k=>(weeks[k]||'').split('\n');
+function wmList(k,top){
+  const L=wmLines(k),rows=L.map((l,i)=>[l,i]).filter(([l])=>l.trim());
+  const body=rows.length?`<ul class="wml">${rows.map(([l,i])=>{const on=/^\s*✓\s?/.test(l),t=l.replace(/^\s*(?:✓\s?|[-*•·]\s+|\[[ xX]?\]\s*)/,'');return `<li class="${on?'on':''}"><label><input type="checkbox" data-wmk="${k}" data-wmi="${i}"${on?' checked':''}><span>${esc(t)}</span></label></li>`}).join('')}</ul>`:`<p class="wme">이번 주에 할 것이나 기억할 것을 적어 두세요.</p>`;
+  const done=rows.filter(([l])=>/^\s*✓/.test(l)).length;
+  return `<div class="wmcard${top?' top':''}"><div class="wmh"><b>${top?'이번 주 메모':'주간 메모'} <small>${wkLabel(k)}</small>${rows.length?` <small class="wmc2">${done}/${rows.length}</small>`:''}</b><button type="button" class="fedit" data-sum="K:${k}">${rows.length?'고치기':'적기'}</button></div>${body}</div>`;
+}
+document.addEventListener('change',ev=>{const c=ev.target;if(!c.dataset||c.dataset.wmk===undefined)return;const k=c.dataset.wmk,i=+c.dataset.wmi,L=wmLines(k);if(L[i]===undefined)return;
+  const raw=L[i].replace(/^\s*✓\s?/,'').replace(/^\s*(?:[-*•·]\s+|\[[ xX]?\]\s*)/,'');L[i]=c.checked?'✓ '+raw:raw;weeks[k]=L.join('\n');render();
+  store.saveWeek(k,weeks[k]).then(ok=>{if(!ok)alert('메모를 저장하지 못했어요. 다시 시도해 주세요.')})});
 const wmTimers={};
 function wmSave(k){clearTimeout(wmTimers[k]);delete wmTimers[k];const v=weeks[k]||'';document.querySelectorAll('.wm-st[data-week="'+k+'"]').forEach(x=>x.textContent='저장 중…');store.saveWeek(k,v).then(ok=>document.querySelectorAll('.wm-st[data-week="'+k+'"]').forEach(x=>x.textContent=ok?'저장됨 ✓':'저장 실패 — 다시 시도해 주세요'))}
 $('#v-calendar').addEventListener('input',ev=>{const t=ev.target;if(!t.classList.contains('wm'))return;const k=t.dataset.week;weeks[k]=t.value;
@@ -1465,10 +1524,10 @@ function renderList(){
   for(let d=1;d<=n;d++){
     const k=y+'-'+pad(m+1)+'-'+pad(d),it=dayItems(k),hn=HOL[k],dw=new Date(y,m,d).getDay(),wk=weekStart(k);
     if(!cPast&&addDays(wk,6)<t&&k.slice(0,7)===t.slice(0,7)){if(it.length||hn)hidden++;continue}
-    if(wk!==lastW){lastW=wk;h+=`<div class="wkb"><b>${wkLabel(wk)} 주간 메모</b>${wmHTML(wk)}<div class="wm-st" data-week="${wk}"></div></div>`}
+    if(wk!==lastW){lastW=wk;h+=`<div class="wkb">${wmList(wk)}</div>`}
     if(!it.length&&!hn&&k!==t)continue;
     if(!cPast&&k<t&&k.slice(0,7)===t.slice(0,7)){hidden++;continue}
-    h+=`<div class="ag" data-day="${k}"><button type="button" class="agd${dw===0?' sun':''}${dw===6?' sat':''}${hn?' hol':''}" data-go="${k}">${m+1}월 ${d}일 <small>${DOW[dw]}요일</small>${hn?`<span class="hol-name">${esc(hn)}</span>`:''}${k===t?'<span class="tdy">오늘</span>':''}</button>${it.length?`<ul class="todos" data-slot="*">${itemsHTML(flatArr(k,it),true)}</ul>`:'<p class="nothing">할 일 없음</p>'}</div>`;
+    h+=`<div class="ag" data-day="${k}"><button type="button" class="agd${dw===0?' sun':''}${dw===6?' sat':''}${hn?' hol':''}" data-go="${k}">${m+1}월 ${d}일 <small>${DOW[dw]}요일</small>${hn?`<span class="hol-name">${esc(hn)}</span>`:''}${k===t?'<span class="tdy">오늘</span>':''}</button>${it.length?todoBlock(k,it,''):'<p class="nothing">할 일 없음</p>'}</div>`;
   }
   if(hidden)h=`<button type="button" id="c-past" class="pastbtn">지난 날짜 ${hidden}일 보기</button>`+h;
   else if(cPast&&t.slice(0,7)===y+'-'+pad(m+1))h=`<button type="button" id="c-past" class="pastbtn">지난 날짜 숨기기</button>`+h;
@@ -1502,9 +1561,9 @@ function renderDay(){
   const k=sel,t=today(),e=entries[k],it=dayItems(k),{act,done}=progressOf(it);
   const p=e?parse(e.text):null,wrote=p&&(p.body.trim()||p.secs.length);
   $('#c-day').innerHTML=`<div class="entry"><h3>${document.body.classList.contains('desk')?'<button type="button" class="dk-x" data-dkx aria-label="닫기">✕</button>':''}${nice(k)}${k===t?' · 오늘':''}${HOL[k]?` <span class="hol-name">· ${esc(HOL[k])}</span>`:''}</h3>
-  <div class="blk"><h4>할 일 ${act?`<small>${done}/${act} 완료</small>`:''}</h4>${it.length?`<ul class="todos tdl2" data-slot="*">${itemsHTML(flatArr(k,it),true)}</ul>`:'<p class="muted" style="margin:0">할 일이 없어요</p>'}
+  <div class="blk"><h4>할 일 ${act?`<small>${done}/${act} 완료</small>`:''}</h4>${it.length?todoBlock(k,it,'tdl2'):'<p class="muted" style="margin:0">할 일이 없어요</p>'}
     <form class="mini two" id="c-add" autocomplete="off">${document.body.classList.contains('desk')?'<select id="c-kind" aria-label="종류"><option value="e">예정</option><option value="t">할 일</option></select>':''}<select id="c-rep" aria-label="반복"><option value="">반복 없음</option><option value="w">매주</option><option value="m">매월</option><option value="y">매년</option></select><input id="c-text" placeholder="예정 추가" aria-label="예정 내용"><div class="cpk" role="radiogroup" aria-label="예정 색"><span>색</span>${ECOL.map(([c,n,w])=>`<button type="button" role="radio" data-cpk="${c}" aria-checked="${c===cAddCol}" aria-label="${n}" title="${n}" style="--sw:${w}"></button>`).join('')}</div><button type="submit">추가</button></form><div class="muted" id="c-msg"></div></div>
-  <div class="blk"><h4>이번 주 메모 <small>${wkLabel(weekStart(k))}</small></h4>${wmHTML(weekStart(k),'big')}<div class="wm-st" data-week="${weekStart(k)}"></div></div>
+  <div class="blk">${document.body.classList.contains("desk")?`<h4>이번 주 메모 <small>${wkLabel(weekStart(k))}</small></h4>${wmHTML(weekStart(k),'big')}<div class="wm-st" data-week="${weekStart(k)}"></div>`:wmList(weekStart(k))}</div>
   <div class="blk"><h4>일기</h4>${wrote?`<div class="dprev">${esc(p.body||p.secs.map(s=>s.name+': '+s.items.join(', ')).join('\n'))}</div><div class="acts"><button type="button" data-open="${k}">전체 보기</button><button type="button" data-edit="${k}">고쳐 쓰기</button></div>`:(k<=t?`<p class="muted" style="margin:0">이날 쓴 일기가 없어요</p><div class="acts"><button type="button" data-edit="${k}">이날 일기 쓰기</button></div>`:'<p class="muted" style="margin:0">아직 오지 않은 날이에요</p>')}</div>
   </div>`;
   if($('#c-day').classList.contains('dk-pop'))setTimeout(()=>dkScrUpd($('#c-day')),0);
@@ -1587,7 +1646,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v31</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v32</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
