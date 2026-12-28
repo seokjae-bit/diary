@@ -217,6 +217,10 @@ body.desk .cpop{background:rgba(18,21,43,.97)}body.desk.dl .cpop{background:#fff
 .wml input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:light-dark(#9a7400,#e0b830)}
 .wml li.on span{text-decoration:line-through;opacity:.55}
 .wme{margin:4px 0 10px;font-size:14px;opacity:.75}
+.wmfold{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:40px;padding:0;border:0;background:none;color:inherit;text-align:start;cursor:pointer;font:inherit}
+.wmfold b{font-size:15px}.wmfold .chev{margin-left:auto;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);opacity:.6;flex:none}
+.wmcard.shut .chev{transform:rotate(-45deg)}
+.wmcard.shut .wml,.wmcard.shut .wme{display:none}.wmcard.shut{padding-bottom:12px}
 .wkb .wmcard{margin-bottom:4px}
 .mtop-w{display:none}
 @media(max-width:600px){.mtop-w{display:block;margin-bottom:12px}.mtop-m,#c-msum .mwk{display:none!important}}
@@ -1506,8 +1510,10 @@ function wmList(k,top){
   const L=wmLines(k),rows=L.map((l,i)=>[l,i]).filter(([l])=>l.trim());
   const body=rows.length?`<ul class="wml">${rows.map(([l,i])=>{const on=/^\s*✓\s?/.test(l),t=l.replace(/^\s*(?:✓\s?|[-*•·]\s+|\[[ xX]?\]\s*)/,'');return `<li class="${on?'on':''}"><label><input type="checkbox" data-wmk="${k}" data-wmi="${i}"${on?' checked':''}><span>${esc(t)}</span></label></li>`}).join('')}</ul>`:`<p class="wme">이번 주에 할 것이나 기억할 것을 적어 두세요.</p>`;
   const done=rows.filter(([l])=>/^\s*✓/.test(l)).length;
-  return `<div class="wmcard${top?' top':''}"><div class="wmh"><b>${top?'이번 주 메모':'주간 메모'} <small>${wkLabel(k)}</small>${rows.length?` <small class="wmc2">${done}/${rows.length}</small>`:''}</b><button type="button" class="fedit" data-sum="K:${k}">${rows.length?'고치기':'적기'}</button></div>${body}</div>`;
+  const sh=top&&!!foldGet().w;
+  return `<div class="wmcard${top?' top':''}${sh?' shut':''}"><div class="wmh">${top?`<button type="button" class="wmfold" data-wmfold aria-expanded="${!sh}"><b>이번 주 메모 <small>${wkLabel(k)}</small>${rows.length?` <small class="wmc2">${done}/${rows.length}</small>`:''}</b><span class="chev" aria-hidden="true"></span></button>`:`<b>주간 메모 <small>${wkLabel(k)}</small>${rows.length?` <small class="wmc2">${done}/${rows.length}</small>`:''}</b>`}<button type="button" class="fedit" data-sum="K:${k}">${rows.length?'고치기':'적기'}</button></div>${body}</div>`;
 }
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-wmfold]');if(!b)return;const F=foldGet();F.w=F.w?0:1;foldSet(F);document.querySelectorAll('.wmcard.top').forEach(c=>{c.classList.toggle('shut',!!F.w);c.querySelector('[data-wmfold]').setAttribute('aria-expanded',!F.w)})});
 document.addEventListener('change',ev=>{const c=ev.target;if(!c.dataset||c.dataset.wmk===undefined)return;const k=c.dataset.wmk,i=+c.dataset.wmi,L=wmLines(k);if(L[i]===undefined)return;
   const raw=L[i].replace(/^\s*✓\s?/,'').replace(/^\s*(?:[-*•·]\s+|\[[ xX]?\]\s*)/,'');L[i]=c.checked?'✓ '+raw:raw;weeks[k]=L.join('\n');render();
   store.saveWeek(k,weeks[k]).then(ok=>{if(!ok)alert('메모를 저장하지 못했어요. 다시 시도해 주세요.')})});
@@ -1646,7 +1652,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v33</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v34</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
