@@ -920,7 +920,8 @@ let lkMode='week',lkAt=null;try{lkMode=localStorage.getItem('nightDiary.lkmode')
 function lkRange(){
   const t=today();if(!lkAt)lkAt=lkMode==='week'?weekStart(t):t.slice(0,7)+'-01';
   if(lkMode==='week'){const a=lkAt,b=addDays(a,6),A=parseD(a),B=parseD(b);
-    return{a,b,label:(A.getMonth()+1)+'월 '+A.getDate()+'일 ~ '+(A.getMonth()!==B.getMonth()?(B.getMonth()+1)+'월 ':'')+B.getDate()+'일',sub:a<=t&&t<=b?'이번 주':a>t?'다음 주':'',unit:'주'}}
+    const rng=(A.getMonth()+1)+'/'+A.getDate()+' ~ '+(B.getMonth()+1)+'/'+B.getDate(),rel=a<=t&&t<=b?'이번 주':a>t?'다음 주':'';
+    return{a,b,label:wkNo(a),sub:rng+(rel?' · '+rel:''),full:wkNo(a)+'('+rng+')',unit:'주'}}
   const A=parseD(lkAt),last=new Date(A.getFullYear(),A.getMonth()+1,0).getDate(),a=lkAt,b=lkAt.slice(0,8)+pad(last);
   return{a,b,label:A.getFullYear()+'년 '+(A.getMonth()+1)+'월',sub:a<=t&&t<=b?'이번 달':'',unit:'달'}
 }
@@ -972,7 +973,7 @@ function renderLook(){
 }
 function lkText(){
   const D=lkData(),R=D.R,nx='다음 '+R.unit;
-  const L=[`아래는 내 일기장의 ${R.label} 기록이야. 아래 형식을 그대로 지켜서(이모지 제목 포함, 머리말·맺음말 없이) 짧게 요약해 줘. 각 항목은 1~3줄로, 맨 위 "${nx} 집중 3가지"는 실천할 수 있는 구체적인 행동으로 써 줘.`,'',
+  const L=[`아래는 내 일기장의 ${R.full||R.label} 기록이야. 아래 형식을 그대로 지켜서(이모지 제목 포함, 머리말·맺음말 없이) 짧게 요약해 줘. 각 항목은 1~3줄로, 맨 위 "${nx} 집중 3가지"는 실천할 수 있는 구체적인 행동으로 써 줘.`,'',
     `🎯 ${nx} 집중 3가지`,'1. ','2. ','3. ','','✅ 잘한 점','- ','','🔁 반복된 피드백','- ','','💡 인사이트','- ','','🙏 감사한 일','- ','','📝 한 줄 총평','','──── 기록 ────',''];
   L.push(`[통계] 일기 ${D.ent.length}일 · 할 일·일정 ${D.tdDone+D.evDone}/${D.td+D.evAll} 끝냄`,'');
   if(D.done.length)L.push('[한 일]',...D.done.map(o=>'- '+short(o.d)+' '+o.x),'');
@@ -1008,7 +1009,9 @@ $('#lk-body').addEventListener('click',ev=>{
     function fb(){const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(x){$('#lk-msg').textContent='복사하지 못했어요'}ta.remove()}}
 });
 /* ---------- 요약 저장 (주간 W:주 시작일 · 월간 M:yyyy-MM) ---------- */
-const sumLabel=k=>{if(k==='L:core')return 'ψυχή · 영혼';if(k[0]==='K')return wkLabel(k.slice(2))+' 주간 메모';if(k[0]==='M'){const[y,m]=k.slice(2).split('-');return (+y)+'년 '+(+m)+'월 요약'}return wkLabel(k.slice(2))+' 주간 요약'};
+/* 주차 이름: 그 주의 목요일이 속한 달 기준 */
+const wkNo=k=>{const th=parseD(addDays(k,4)),d=th.getDate();return (th.getMonth()+1)+'월 '+(Math.floor((d-1)/7)+1)+'주차'};
+const sumLabel=k=>{if(k==='L:core')return 'ψυχή · 영혼';if(k[0]==='K')return wkNo(k.slice(2))+' 주간 메모';if(k[0]==='M'){const[y,m]=k.slice(2).split('-');return (+y)+'년 '+(+m)+'월 요약'}return wkNo(k.slice(2))+' 주간 요약'};
 const SUMH=/^\s*(?:🎯|✅|🔁|💡|🙏|📝|📌|⭐|🌱|💪)/u;
 function focusOf(v){const L=String(v||'').split('\n'),i=L.findIndex(l=>/^\s*🎯/u.test(l));if(i<0)return null;const out=[];
   for(const l of L.slice(i+1)){if(SUMH.test(l))break;const t=l.trim();if(t&&!/^\d+[.)]\s*$/.test(t))out.push(t);if(out.length>=3)break}return out.length?{h:L[i].trim(),items:out}:null}
@@ -1503,7 +1506,7 @@ let cPast=false,cMode='grid';try{cMode=localStorage.getItem('nightDiary.cmode')|
 /* ---------- 주간 메모 (일요일 시작 주) ---------- */
 const weekStart=d=>addDays(d,-parseD(d).getDay());
 const wkLabel=k=>{const a=parseD(k),b=parseD(addDays(k,6));return (a.getMonth()+1)+'/'+a.getDate()+' ~ '+(b.getMonth()+1)+'/'+b.getDate()};
-const wmHTML=(k,cls)=>(!cls&&document.body.classList.contains('desk'))?`<button type="button" class="wmb${(weeks[k]||'').trim()?'':' blank'}" data-sum="K:${k}" aria-label="${wkLabel(k)} 주간 메모 열기">${(weeks[k]||'').trim()?esc(weeks[k]):'이번 주 메모 ('+wkLabel(k)+')'}</button>`:`<textarea class="wm ${cls||''}" data-week="${k}" placeholder="이번 주 메모 (${wkLabel(k)})" aria-label="${wkLabel(k)} 주간 메모">${esc(weeks[k]||'')}</textarea>`;
+const wmHTML=(k,cls)=>(!cls&&document.body.classList.contains('desk'))?`<button type="button" class="wmb${(weeks[k]||'').trim()?'':' blank'}" data-sum="K:${k}" aria-label="${wkNo(k)} 주간 메모 열기">${(weeks[k]||'').trim()?esc(weeks[k]):'이번 주 메모 ('+wkNo(k)+')'}</button>`:`<textarea class="wm ${cls||''}" data-week="${k}" placeholder="이번 주 메모 (${wkNo(k)})" aria-label="${wkNo(k)} 주간 메모">${esc(weeks[k]||'')}</textarea>`;
 /* 주간 메모 체크리스트: 줄 앞 '✓ ' = 체크 */
 const wmLines=k=>(weeks[k]||'').split('\n');
 function wmList(k,top){
@@ -1511,7 +1514,7 @@ function wmList(k,top){
   const body=rows.length?`<ul class="wml">${rows.map(([l,i])=>{const on=/^\s*✓\s?/.test(l),t=l.replace(/^\s*(?:✓\s?|[-*•·]\s+|\[[ xX]?\]\s*)/,'');return `<li class="${on?'on':''}"><label><input type="checkbox" data-wmk="${k}" data-wmi="${i}"${on?' checked':''}><span>${esc(t)}</span></label></li>`}).join('')}</ul>`:`<p class="wme">이번 주에 할 것이나 기억할 것을 적어 두세요.</p>`;
   const done=rows.filter(([l])=>/^\s*✓/.test(l)).length;
   const sh=top&&!!foldGet().w;
-  return `<div class="wmcard${top?' top':''}${sh?' shut':''}"><div class="wmh">${top?`<button type="button" class="wmfold" data-wmfold aria-expanded="${!sh}"><b>이번 주 메모 <small>${wkLabel(k)}</small>${rows.length?` <small class="wmc2">${done}/${rows.length}</small>`:''}</b><span class="chev" aria-hidden="true"></span></button>`:`<b>주간 메모 <small>${wkLabel(k)}</small>${rows.length?` <small class="wmc2">${done}/${rows.length}</small>`:''}</b>`}<button type="button" class="fedit" data-sum="K:${k}">${rows.length?'고치기':'적기'}</button></div>${body}</div>`;
+  return `<div class="wmcard${top?' top':''}${sh?' shut':''}"><div class="wmh">${top?`<button type="button" class="wmfold" data-wmfold aria-expanded="${!sh}"><b>이번 주 메모 <small>${wkNo(k)}</small>${rows.length?` <small class="wmc2">${done}/${rows.length}</small>`:''}</b><span class="chev" aria-hidden="true"></span></button>`:`<b>주간 메모 <small>${wkNo(k)}</small>${rows.length?` <small class="wmc2">${done}/${rows.length}</small>`:''}</b>`}<button type="button" class="fedit" data-sum="K:${k}">${rows.length?'고치기':'적기'}</button></div>${body}</div>`;
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-wmfold]');if(!b)return;const F=foldGet();F.w=F.w?0:1;foldSet(F);document.querySelectorAll('.wmcard.top').forEach(c=>{c.classList.toggle('shut',!!F.w);c.querySelector('[data-wmfold]').setAttribute('aria-expanded',!F.w)})});
 document.addEventListener('change',ev=>{const c=ev.target;if(!c.dataset||c.dataset.wmk===undefined)return;const k=c.dataset.wmk,i=+c.dataset.wmi,L=wmLines(k);if(L[i]===undefined)return;
@@ -1569,7 +1572,7 @@ function renderDay(){
   $('#c-day').innerHTML=`<div class="entry"><h3>${document.body.classList.contains('desk')?'<button type="button" class="dk-x" data-dkx aria-label="닫기">✕</button>':''}${nice(k)}${k===t?' · 오늘':''}${HOL[k]?` <span class="hol-name">· ${esc(HOL[k])}</span>`:''}</h3>
   <div class="blk"><h4>할 일 ${act?`<small>${done}/${act} 완료</small>`:''}</h4>${it.length?todoBlock(k,it,'tdl2'):'<p class="muted" style="margin:0">할 일이 없어요</p>'}
     <form class="mini two" id="c-add" autocomplete="off">${document.body.classList.contains('desk')?'<select id="c-kind" aria-label="종류"><option value="e">예정</option><option value="t">할 일</option></select>':''}<select id="c-rep" aria-label="반복"><option value="">반복 없음</option><option value="w">매주</option><option value="m">매월</option><option value="y">매년</option></select><input id="c-text" placeholder="예정 추가" aria-label="예정 내용"><div class="cpk" role="radiogroup" aria-label="예정 색"><span>색</span>${ECOL.map(([c,n,w])=>`<button type="button" role="radio" data-cpk="${c}" aria-checked="${c===cAddCol}" aria-label="${n}" title="${n}" style="--sw:${w}"></button>`).join('')}</div><button type="submit">추가</button></form><div class="muted" id="c-msg"></div></div>
-  ${document.body.classList.contains("desk")?`<div class="blk"><h4>이번 주 메모 <small>${wkLabel(weekStart(k))}</small></h4>${wmHTML(weekStart(k),'big')}<div class="wm-st" data-week="${weekStart(k)}"></div></div>`:''}
+  ${document.body.classList.contains("desk")?`<div class="blk"><h4>이번 주 메모 <small>${wkNo(weekStart(k))}</small></h4>${wmHTML(weekStart(k),'big')}<div class="wm-st" data-week="${weekStart(k)}"></div></div>`:''}
   <div class="blk"><h4>일기</h4>${wrote?`<div class="dprev">${esc(p.body||p.secs.map(s=>s.name+': '+s.items.join(', ')).join('\n'))}</div><div class="acts"><button type="button" data-open="${k}">전체 보기</button><button type="button" data-edit="${k}">고쳐 쓰기</button></div>`:(k<=t?`<p class="muted" style="margin:0">이날 쓴 일기가 없어요</p><div class="acts"><button type="button" data-edit="${k}">이날 일기 쓰기</button></div>`:'<p class="muted" style="margin:0">아직 오지 않은 날이에요</p>')}</div>
   </div>`;
   if($('#c-day').classList.contains('dk-pop'))setTimeout(()=>dkScrUpd($('#c-day')),0);
@@ -1652,7 +1655,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v34</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v36</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
