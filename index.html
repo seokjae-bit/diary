@@ -219,7 +219,7 @@ body.desk .cpop{background:rgba(18,21,43,.97)}body.desk.dl .cpop{background:#fff
 .wme{margin:4px 0 10px;font-size:14px;opacity:.75}
 .wkb .wmcard{margin-bottom:4px}
 .mtop-w{display:none}
-@media(max-width:600px){.mtop-w{display:block;margin-bottom:12px}.mtop-m{display:none}}
+@media(max-width:600px){.mtop-w{display:block;margin-bottom:12px}.mtop-m,#c-msum .mwk{display:none!important}}
 .alldone{margin:6px 0;color:var(--soft);font-size:14px}
 details.dgrp{margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--fill)}
 details.dgrp>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;cursor:pointer;color:var(--soft);font-size:14px}
@@ -1563,7 +1563,7 @@ function renderDay(){
   $('#c-day').innerHTML=`<div class="entry"><h3>${document.body.classList.contains('desk')?'<button type="button" class="dk-x" data-dkx aria-label="닫기">✕</button>':''}${nice(k)}${k===t?' · 오늘':''}${HOL[k]?` <span class="hol-name">· ${esc(HOL[k])}</span>`:''}</h3>
   <div class="blk"><h4>할 일 ${act?`<small>${done}/${act} 완료</small>`:''}</h4>${it.length?todoBlock(k,it,'tdl2'):'<p class="muted" style="margin:0">할 일이 없어요</p>'}
     <form class="mini two" id="c-add" autocomplete="off">${document.body.classList.contains('desk')?'<select id="c-kind" aria-label="종류"><option value="e">예정</option><option value="t">할 일</option></select>':''}<select id="c-rep" aria-label="반복"><option value="">반복 없음</option><option value="w">매주</option><option value="m">매월</option><option value="y">매년</option></select><input id="c-text" placeholder="예정 추가" aria-label="예정 내용"><div class="cpk" role="radiogroup" aria-label="예정 색"><span>색</span>${ECOL.map(([c,n,w])=>`<button type="button" role="radio" data-cpk="${c}" aria-checked="${c===cAddCol}" aria-label="${n}" title="${n}" style="--sw:${w}"></button>`).join('')}</div><button type="submit">추가</button></form><div class="muted" id="c-msg"></div></div>
-  <div class="blk">${document.body.classList.contains("desk")?`<h4>이번 주 메모 <small>${wkLabel(weekStart(k))}</small></h4>${wmHTML(weekStart(k),'big')}<div class="wm-st" data-week="${weekStart(k)}"></div>`:wmList(weekStart(k))}</div>
+  ${document.body.classList.contains("desk")?`<div class="blk"><h4>이번 주 메모 <small>${wkLabel(weekStart(k))}</small></h4>${wmHTML(weekStart(k),'big')}<div class="wm-st" data-week="${weekStart(k)}"></div></div>`:''}
   <div class="blk"><h4>일기</h4>${wrote?`<div class="dprev">${esc(p.body||p.secs.map(s=>s.name+': '+s.items.join(', ')).join('\n'))}</div><div class="acts"><button type="button" data-open="${k}">전체 보기</button><button type="button" data-edit="${k}">고쳐 쓰기</button></div>`:(k<=t?`<p class="muted" style="margin:0">이날 쓴 일기가 없어요</p><div class="acts"><button type="button" data-edit="${k}">이날 일기 쓰기</button></div>`:'<p class="muted" style="margin:0">아직 오지 않은 날이에요</p>')}</div>
   </div>`;
   if($('#c-day').classList.contains('dk-pop'))setTimeout(()=>dkScrUpd($('#c-day')),0);
@@ -1646,7 +1646,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v32</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v33</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
