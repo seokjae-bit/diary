@@ -894,7 +894,10 @@ function load(){
   }).catch(err=>{note.textContent='불러오지 못했어요: '+(err&&err.message||'오류')});
 }
 let lastErr='';
-function queue(fn){pending++;q=q.then(fn).then(()=>{lastErr='';note.textContent='구글 시트에 저장했어요 ✓ '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});return true},err=>{lastErr=(err&&err.message)||String(err||'오류');note.textContent='⚠️ 저장 실패: '+lastErr;return false}).finally(()=>{pending--});return q}
+/* 잠금 시간초과 같은 일시적 오류는 잠깐 기다렸다가 다시 시도 */
+const BUSY=/잠금|lock|시간\s*초과|timed?\s*out|too many|일시적|try again|서비스.*사용/i;
+async function retry(fn){const W=[1500,3500,7000,12000];for(let i=0;;i++){try{return await fn()}catch(err){const m=(err&&err.message)||String(err||'');if(i>=W.length||!BUSY.test(m))throw err;note.textContent='다른 저장이 끝나길 기다리는 중… ('+(i+1)+'/'+W.length+')';await new Promise(r=>setTimeout(r,W[i]))}}}
+function queue(fn){pending++;q=q.then(()=>retry(fn)).then(()=>{lastErr='';note.textContent='구글 시트에 저장했어요 ✓ '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});return true},err=>{lastErr=(err&&err.message)||String(err||'오류');note.textContent='⚠️ 저장 실패: '+lastErr;return false}).finally(()=>{pending--});return q}
 store={
   save:e=>{entries[e.date]=e;render();note.textContent='저장 중…';return queue(()=>gs('saveEntry',e))},
   del:d=>{delete entries[d];render();return queue(()=>gs('deleteEntry',d))},
@@ -1748,7 +1751,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v40</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v41</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
