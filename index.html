@@ -1649,7 +1649,7 @@ function renderCal(){
   for(let d=1;d<=n;d++){
     const k=y+'-'+pad(m+1)+'-'+pad(d),e=entries[k],it=dayItems(k),{act,done}=progressOf(it),timed=it.filter(x=>x.k==='e');
     const wrote=e&&(parse(e.text).body.trim());
-    const lines=it.filter(x=>x.d!=='p').sort((a,b)=>(a.d===true)-(b.d===true)).slice(0,2);
+    const ordd=it.length?flatArr(k,[...it]):[],lines=ordd.filter(x=>x.d!=='p').sort((a,b)=>((a.d===true||a.d==='s')-(b.d===true||b.d==='s'))).slice(0,2);
     const dw=(first+d-1)%7,hn=HOL[k];
     h+=`<button type="button" class="day${dw===0?' sun':''}${dw===6?' sat':''}${hn?' hol':''}${wrote?' wrote':''}${k===t?' today':''}${k===sel?' sel':''}${k<t?' past':k>t?' fut':''}" data-k="${k}" aria-label="${nice(k)}${hn?', '+esc(hn):''}${act?', 할 일 '+done+'/'+act:''}${wrote?', 일기 있음':''}"><span class="dn">${d}</span>${hn?`<span class="hn">${esc(hn)}</span>`:''}${lines.map(x=>`<span class="el${x.k==='t'?' t':''}${x.k==='e'?ecl(x.c):''}${x.d===true?' ok':''}${x.d==='s'?' sk':''}">${x.time?`<span class="et">${esc(x.time)} </span>`:''}${esc(x.t)}</span>`).join('')}${act>2?`<span class="el more">+${act-2}</span>`:''}${act?`<span class="tp${done===act?' ok':''}">${done}/${act}</span>`:''}</button>`;
     if(dw===6){h+=`<div class="wmc">${wmHTML(addDays(k,-6))}</div>`;if(d<n)h+=smcHTML(addDays(k,1))}
@@ -1748,7 +1748,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v39</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v40</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
