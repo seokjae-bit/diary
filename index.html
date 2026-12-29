@@ -890,10 +890,10 @@ function load(){
     layouts=lay&&typeof lay==='object'?lay:{};
     if(pending)return;
     const next={};for(const e of list)next[e.date]=e;entries=next;events=evs||[];
-    note.textContent='내 구글 시트에 저장돼요 · 일기 '+list.length+'편';render();
+    note.textContent='내 구글 시트에 저장돼요 · 일기 '+list.length+'편';dataReady=true;render();
   }).catch(err=>{note.textContent='불러오지 못했어요: '+(err&&err.message||'오류')});
 }
-let lastErr='';
+let lastErr='',dataReady=false;
 /* 잠금 시간초과 같은 일시적 오류는 잠깐 기다렸다가 다시 시도 */
 const BUSY=/잠금|lock|시간\s*초과|timed?\s*out|too many|일시적|try again|서비스.*사용/i;
 async function retry(fn){const W=[1500,3500,7000,12000];for(let i=0;;i++){try{return await fn()}catch(err){const m=(err&&err.message)||String(err||'');if(i>=W.length||!BUSY.test(m))throw err;note.textContent='다른 저장이 끝나길 기다리는 중… ('+(i+1)+'/'+W.length+')';await new Promise(r=>setTimeout(r,W[i]))}}}
@@ -1200,7 +1200,7 @@ function openPop(d){
   $('#r-pop').classList.remove('hide');document.body.style.overflow='hidden';$('#p-x').focus();
 }
 function closePop(){$('#r-pop').classList.add('hide');document.body.style.overflow='';popDate=null}
-function render(){if(view==='look')renderLook();if(view==='read')renderRead();if(view==='today')renderToday();if(view==='calendar')renderCal();if(view==='write'){renderMini();renderRec();if(editDate){if(WT.d!==editDate)wtLoad(editDate);else{const w=+(layouts[editDate]?.w||0);if(w>WT.sec){WT.sec=WT.saved=w;wtShow()}}}if(!dirty&&editDate&&entries[editDate]&&getText()!==getTextOf(entries[editDate].text)){setText(entries[editDate].text);$('#w-status').textContent='저장된 일기'}}}
+function render(){if(view==='look')renderLook();if(view==='read')renderRead();if(view==='today')renderToday();if(view==='calendar')renderCal();if(view==='write'){renderMini();renderRec();syncWMemo();if(editDate){if(WT.d!==editDate)wtLoad(editDate);else{const w=+(layouts[editDate]?.w||0);if(w>WT.sec){WT.sec=WT.saved=w;wtShow()}}}if(!dirty&&editDate&&entries[editDate]&&getText()!==getTextOf(entries[editDate].text)){setText(entries[editDate].text);$('#w-status').textContent='저장된 일기'}}}
 
 // 오늘 밤 일기의 <내일 할일>에 항목 넣기/빼기
 const BUL=/^\s*(?:[-*•]|\d+[.)])\s*/;
@@ -1614,8 +1614,12 @@ document.addEventListener('change',ev=>{const c=ev.target;if(!c.dataset||c.datas
   const raw=L[i].replace(/^\s*✓\s?/,'').replace(/^\s*(?:[-*•·]\s+|\[[ xX]?\]\s*)/,'');L[i]=c.checked?'✓ '+raw:raw;weeks[k]=L.join('\n');render();
   store.saveWeek(k,weeks[k]).then(ok=>{if(!ok)alert('메모를 저장하지 못했어요. 다시 시도해 주세요.')})});
 /* 글쓰기 옆 메모: 그 날짜가 속한 주의 주간 메모와 같은 내용 */
-function renderWMemo(d){const el=$('#w-memo');if(!el)return;const k=weekStart(d||editDate||today());
-  el.innerHTML=`<div class="wmh2"><b>📝 메모 <small>${wkNo(k)}</small></b><span class="wm-st" data-week="${k}"></span></div><textarea class="wm" data-week="${k}" placeholder="일기 쓰다 떠오른 것, 기억할 것을 적어 두세요.\n이번 주 메모와 같은 곳에 저장돼요." aria-label="${wkNo(k)} 메모">${esc(weeks[k]||'')}</textarea>`}
+function renderWMemo(d){const el=$('#w-memo');if(!el)return;const k=weekStart(d||editDate||today());const off=!dataReady;
+  el.innerHTML=`<div class="wmh2"><b>📝 메모 <small>${wkNo(k)}</small></b><span class="wm-st" data-week="${k}"></span></div><textarea class="wm" data-week="${k}" placeholder="일기 쓰다 떠오른 것, 기억할 것을 적어 두세요.\n이번 주 메모와 같은 곳에 저장돼요." aria-label="${wkNo(k)} 메모"${off?' disabled':''}>${off?'':esc(weeks[k]||'')}</textarea>`;if(off)el.querySelector('textarea').placeholder='메모 불러오는 중…'}
+/* 불러오기가 끝나거나 다른 곳에서 메모가 바뀌면 옆 메모도 맞춰 줌 (쓰는 중이면 건드리지 않음) */
+function syncWMemo(){const t=$('#w-memo textarea');const k=weekStart(editDate||today());
+  if(!t||t.dataset.week!==k||t.disabled!==!dataReady){renderWMemo(editDate);return}
+  if(document.activeElement!==t&&!wmTimers[k]&&t.value!==(weeks[k]||''))t.value=weeks[k]||''}
 const wmTimers={};
 function wmSave(k){clearTimeout(wmTimers[k]);delete wmTimers[k];const v=weeks[k]||'';document.querySelectorAll('.wm-st[data-week="'+k+'"]').forEach(x=>x.textContent='저장 중…');store.saveWeek(k,v).then(ok=>document.querySelectorAll('.wm-st[data-week="'+k+'"]').forEach(x=>x.textContent=ok?'저장됨 ✓':'저장 실패 — 다시 시도해 주세요'))}
 document.addEventListener('input',ev=>{const t=ev.target;if(!t.classList||!t.classList.contains('wm')||!t.closest('#v-calendar,#w-memo'))return;const k=t.dataset.week;weeks[k]=t.value;
@@ -1751,7 +1755,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v41</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v42</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
