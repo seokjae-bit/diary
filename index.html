@@ -759,7 +759,18 @@ mark{background:#e0533d33;color:inherit;border-radius:3px}
   .fxg .fx textarea{font-size:15px;min-height:64px}
   .fxg .fx .fl{font-size:14px}
   .wf .dayrec,.wf .one,.fxg{transition:opacity .25s}
-  .wf:has(#w-text:focus) .dayrec,.wf:has(#w-text:focus) .one,.wf:has(#w-text:focus) .fxg{opacity:.45}
+  body[data-view=write] header,body[data-view=write] .wbar,body[data-view=write] .wside,body[data-view=write] .wfoot,body[data-view=write] #note{transition:opacity .3s}
+  .wf:has(#w-text:focus) .dayrec,.wf:has(#w-text:focus) .one,.wf:has(#w-text:focus) .fxg{opacity:.3}
+  body[data-view=write]:has(#w-text:focus) header,body[data-view=write]:has(#w-text:focus) .wbar,body[data-view=write]:has(#w-text:focus) .wside,body[data-view=write]:has(#w-text:focus) #note{opacity:.3}
+  body[data-view=write]:has(#w-text:focus) .wfoot{opacity:.35}
+  body[data-view=write]:has(#w-text:focus) .wside:hover,body[data-view=write]:has(#w-text:focus) .wfoot:hover{opacity:1}
+  body[data-view=write]::before{content:"";position:fixed;inset:0;z-index:40;pointer-events:none;background:light-dark(rgba(16,18,36,.62),rgba(0,0,0,.66));opacity:0;transition:opacity .35s}
+  body[data-view=write]:has(#w-text:focus)::before{opacity:1}
+  body[data-view=write]:has(#w-text:focus) textarea#w-text{position:relative;z-index:41;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  body[data-view=write]:has(#w-text:focus) .dlab{position:relative;z-index:41}
+  body[data-view=write]:has(#w-text:focus) .dlab .fl{color:light-dark(#fff,#e8eaff)}
+  body[data-view=write]:has(#w-text:focus) .wside:hover{position:relative;z-index:42}
+  .wf:has(#w-text:focus) .dlab .fl{opacity:.85}
 }
 </style>
 <section id="v-look" class="hide">
@@ -1737,7 +1748,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v38</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v39</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
