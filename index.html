@@ -772,6 +772,10 @@ mark{background:#e0533d33;color:inherit;border-radius:3px}
   body[data-view=write]:has(#w-text:focus) .wside:hover{position:relative;z-index:42}
   .wf:has(#w-text:focus) .dlab .fl{opacity:.85}
 }
+
+.sclr{display:none}
+#s-pop.memo .sclr{display:inline-flex;align-items:center;margin-right:auto;color:var(--soft);background:transparent;border:1px solid var(--line)}
+#s-pop.view .sclr{display:none}
 </style>
 <section id="v-look" class="hide">
   <div class="lk-top"><h1>돌아보기</h1><div class="seg" id="lk-mode" role="group" aria-label="기간 단위"><button type="button" data-lm="week">주간</button><button type="button" data-lm="month">월간</button></div></div>
@@ -788,7 +792,7 @@ mark{background:#e0533d33;color:inherit;border-radius:3px}
   </div>
 </section>
 
-<div class="pop hide" id="s-pop" role="dialog" aria-modal="true" aria-label="요약 저장"><div class="sheet"><div class="dt"><b id="s-title"></b><button type="button" id="s-x" aria-label="닫기" style="width:44px;padding:0;border:0;background:var(--fill)">✕</button></div><p class="muted" id="s-hint" style="margin:0 0 10px">Claude에게 받은 요약을 붙여 넣고 저장하세요. 일정 달력 왼쪽과 돌아보기 탭에 보여요.</p><div id="s-view" class="hide"></div><textarea id="s-text" aria-label="요약 내용"></textarea><div class="acts"><button type="button" id="s-edit" class="hide">고치기</button><button type="button" class="pri" id="s-save">저장</button> <span class="muted" id="s-msg"></span></div></div></div>
+<div class="pop hide" id="s-pop" role="dialog" aria-modal="true" aria-label="요약 저장"><div class="sheet"><div class="dt"><b id="s-title"></b><button type="button" id="s-x" aria-label="닫기" style="width:44px;padding:0;border:0;background:var(--fill)">✕</button></div><p class="muted" id="s-hint" style="margin:0 0 10px">Claude에게 받은 요약을 붙여 넣고 저장하세요. 일정 달력 왼쪽과 돌아보기 탭에 보여요.</p><div id="s-view" class="hide"></div><textarea id="s-text" aria-label="요약 내용"></textarea><div class="acts"><button type="button" id="s-edit" class="hide">고치기</button><button type="button" id="s-clear" class="sclr">모두 지우기</button><button type="button" class="pri" id="s-save">저장</button> <span class="muted" id="s-msg"></span></div></div></div>
 <section id="v-calendar" class="hide">
   <div class="cal-h">
     <button type="button" id="c-prev" aria-label="이전 달">‹</button>
@@ -1130,6 +1134,9 @@ function openSum(k){sumKey=k;$('#s-title').textContent=sumLabel(k);const memo=k[
 function closeSum(){$('#s-pop').classList.add('hide');document.body.style.overflow='';sumKey=null}
 $('#s-pop').addEventListener('click',ev=>{if(ev.target.id==='s-pop'||ev.target.closest('#s-x'))closeSum()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&sumKey)closeSum()});
+$('#s-clear').addEventListener('click',()=>{const t=$('#s-text');t.value='';t.dispatchEvent(new Event('input',{bubbles:true}));t.focus();$('#s-hint').textContent='모두 지웠어요. [저장]을 눌러야 반영돼요.'});
+/* 바탕화면(Lively)에서 클릭이 한 번에 안 먹는 경우: 누르는 순간 바로 입력 칸에 커서를 넣어 줌 */
+document.addEventListener('pointerdown',ev=>{if(!document.body.classList.contains('desk'))return;const t=ev.target.closest&&ev.target.closest('textarea,input[type=text],input:not([type])');if(t&&document.activeElement!==t){try{window.focus()}catch(x){}t.focus({preventScroll:true})}},true);
 $('#s-edit').addEventListener('click',()=>{$('#s-pop').classList.remove('view');$('#s-view').classList.add('hide');$('#s-edit').classList.add('hide');dkFit($('#s-text'));dkScrUpd($('#s-pop .sheet'));$('#s-text').focus()});
 $('#s-save').addEventListener('click',()=>{const k=sumKey;if(!k)return;const v=$('#s-text').value.replace(/\s+$/,'');
   if(k[0]==='K'){const w=k.slice(2);weeks[w]=v;closeSum();render();store.saveWeek(w,v).then(ok=>{if(!ok)alert('메모를 저장하지 못했어요. 다시 시도해 주세요.')});return}
@@ -1755,7 +1762,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v43</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v44</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
