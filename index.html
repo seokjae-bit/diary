@@ -778,21 +778,25 @@ mark{background:#e0533d33;color:inherit;border-radius:3px}
 #s-pop.view .sclr{display:none}
 
 /* 월 요약 한눈에 */
-.msum.mon{flex-direction:column;gap:8px;padding:12px 16px 14px}
-.msum.mon>b{font-size:14px}
-.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;width:100%}
-.mg{display:flex;flex-direction:column;gap:3px;min-width:0}
-.mg.note{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:10px;padding-top:6px;border-top:1px dashed light-dark(#d9d3f5,#3d3770)}
-.mgh{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:light-dark(#4a3d8f,#c9c0ff);white-space:nowrap}
-.mgh i{font-style:normal;font-size:13px}.mgh small{font-weight:400;opacity:.7}
-.mgl{display:flex;flex-direction:column;gap:3px}
-.msum.mon .mgrid,.msum.mon .mg,.msum.mon .mgl span,.msum.mon .mgt{color:var(--ink);text-align:start;-webkit-line-clamp:unset}
-.msum.mon .mg{align-items:stretch;font-weight:400}
-.msum.mon .mgl span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.5;padding-left:12px;position:relative;white-space:normal}
-.msum.mon .mgt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.mgl span::before{content:"";position:absolute;left:2px;top:.68em;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.45}
-.mgt{font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-body.desk .mgh{color:#d9d2ff}body.desk .msum.mon .mgl span,body.desk .msum.mon .mgt{color:#eef0ff}body.desk.dl .msum.mon .mgl span,body.desk.dl .msum.mon .mgt{color:#1d2554}body.desk.dl .mgh{color:#4a3d8f}
+.msum.mon{align-items:flex-start;gap:16px;padding:12px 18px}
+.msum.mon>b{padding-top:2px;white-space:nowrap}
+.sl-w{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.sl-g{display:block;columns:3 250px;column-gap:26px}
+.sl-g .sl{break-inside:avoid;padding:2px 0}
+.sl{display:flex;align-items:baseline;gap:7px;min-width:0;font-size:13.5px;line-height:1.55;color:var(--ink);font-weight:400}
+.sl i{flex:none;font-style:normal;font-size:12.5px;width:1.3em;text-align:center}
+.sl span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-n{font-size:13px;color:var(--soft);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:5px;border-top:1px dashed light-dark(#d9d3f5,#3d3770)}
+.sl-n::before{content:"📝 ";}
+body.desk .sl{color:#eef0ff}body.desk .sl-n{color:#c9cbe8}body.desk.dl .sl{color:#1d2554}body.desk.dl .sl-n{color:#4d5376}
+
+/* 글쓰기: 일기를 화면 한가운데에 */
+@media(min-width:1360px){
+  body[data-view=write] .wrap{max-width:none;padding-left:24px;padding-right:24px}
+  body[data-view=write] header,body[data-view=write] #note{max-width:1180px;margin-left:auto;margin-right:auto}
+  body[data-view=write] .wlay{grid-template-columns:minmax(0,1fr) minmax(0,860px) minmax(0,1fr);grid-template-areas:". bar cal" ". fields cal";column-gap:32px}
+  body[data-view=write] .wside{width:min(310px,100%)}
+}
 </style>
 <section id="v-look" class="hide">
   <div class="lk-top"><h1>돌아보기</h1><div class="seg" id="lk-mode" role="group" aria-label="기간 단위"><button type="button" data-lm="week">주간</button><button type="button" data-lm="month">월간</button></div></div>
@@ -1074,8 +1078,8 @@ function renderLook(){
 }
 function lkText(){
   const D=lkData(),R=D.R,nx='다음 '+R.unit;
-  const L=[`아래는 내 일기장의 ${R.full||R.label} 기록이야. 아래 형식을 그대로 지켜서(이모지 제목 포함, 머리말·맺음말 없이) 짧게 요약해 줘. 각 항목은 1~3줄로, 맨 위 "${nx} 집중 3가지"는 실천할 수 있는 구체적인 행동으로 써 줘.`,'',
-    `🎯 ${nx} 집중 3가지`,'1. ','2. ','3. ','','✅ 잘한 점','- ','','🔁 반복된 피드백','- ','','💡 인사이트','- ','','🙏 감사한 일','- ','','📝 한 줄 총평','','──── 기록 ────',''];
+  const L=[`아래는 내 일기장의 ${R.full||R.label} 기록이야. 아래 형식을 그대로 지켜서(이모지 제목 포함, 머리말·맺음말 없이) 짧게 요약해 줘. 각 항목은 1~3줄로, 맨 위 "${nx} 집중 3가지"는 실천할 수 있는 구체적인 행동으로 써 줘. "📌 한눈에"는 달력 카드에 그대로 보이는 칸이니, 가장 중요한 것만 4~6줄, 한 줄에 20자 안팎의 짧은 명사형(예: "✅ 일기 23일 · 할 일 110/120")으로 줄마다 맨 앞에 ✅🔁💡🙏➡️ 중 알맞은 이모지를 붙이고, 빈 줄 없이 이어서 써 줘.`,'',
+    '📌 한눈에','✅ ','🔁 ','💡 ','➡️ ','',`🎯 ${nx} 집중 3가지`,'1. ','2. ','3. ','','✅ 잘한 점','- ','','🔁 반복된 피드백','- ','','💡 인사이트','- ','','🙏 감사한 일','- ','','📝 한 줄 총평','','──── 기록 ────',''];
   L.push(`[통계] 일기 ${D.ent.length}일 · 할 일·일정 ${D.tdDone+D.evDone}/${D.td+D.evAll} 끝냄`,'');
   if(D.done.length)L.push('[한 일]',...D.done.map(o=>'- '+short(o.d)+' '+o.x),'');
   if(D.miss.length)L.push('[못 끝낸 일]',...D.miss.map(o=>'- '+short(o.d)+' '+o.x),'');
@@ -1114,7 +1118,7 @@ $('#lk-body').addEventListener('click',ev=>{
 const wkNo=k=>{const th=parseD(addDays(k,4)),d=th.getDate();return (th.getMonth()+1)+'월 '+(Math.floor((d-1)/7)+1)+'주차'};
 const sumLabel=k=>{if(k==='L:core')return 'ψυχή · 영혼';if(k[0]==='K')return wkNo(k.slice(2))+' 주간 메모';if(k[0]==='M'){const[y,m]=k.slice(2).split('-');return (+y)+'년 '+(+m)+'월 요약'}return wkNo(k.slice(2))+' 주간 요약'};
 const SUMH=/^\s*(?:🎯|✅|🔁|💡|🙏|📝|📌|⭐|🌱|💪)/u;
-function focusOf(v){const L=String(v||'').split('\n'),i=L.findIndex(l=>/^\s*🎯/u.test(l));if(i<0)return null;const out=[];
+function focusOf(v){const L=String(v||'').split('\n');let i=L.findIndex(l=>/^\s*🎯.*집중/u.test(l));if(i<0)i=L.findIndex((l,j)=>/^\s*🎯/u.test(l)&&(j===0||!(L[j-1]||'').trim()));if(i<0)return null;const out=[];
   for(const l of L.slice(i+1)){if(SUMH.test(l))break;const t=l.trim();if(t&&!/^\d+[.)]\s*$/.test(t))out.push(t);if(out.length>=3)break}return out.length?{h:L[i].trim(),items:out}:null}
 const sumHTML=v=>String(v||'').split('\n').map(l=>SUMH.test(l)?`<b class="sh">${esc(l.trim())}</b>`:esc(l)).join('\n');
 const focusHTML=f=>`<b class="smf">${esc(f.h)}</b><span class="smt">${esc(f.items.join('\n'))}</span>`;
@@ -1126,18 +1130,25 @@ function compactSum(v){const out=[];let cur=null;
     if(SUMH.test(t)){const em=(t.match(/^\s*(\p{Extended_Pictographic}\uFE0F?)/u)||[,''])[1];cur={em,skip:/^\s*🎯/u.test(t),items:[]};out.push(cur);continue}
     const x=t.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/,'');if(!x)continue;if(cur)cur.items.push(x);else out.push({em:'',skip:false,items:[x]})}
   return out.filter(g=>!g.skip&&g.items.length).map(g=>(g.em?g.em+' ':'')+g.items.join(', ')).join('   ')}
-/* 월 요약 카드: 칸별로 핵심 3줄만 한눈에 */
+/* 월 요약 카드: '📌 한눈에'가 있으면 그것만, 없으면 칸마다 첫 줄을 짧게 줄여서 */
 function sumGroups(v){const out=[];let cur=null;
-  for(const l of String(v||'').split('\n')){const t=l.trim();if(!t||/^─+/.test(t)||/기록\s*─/.test(t))continue;
-    if(SUMH.test(t)){const em=(t.match(/^\s*(\p{Extended_Pictographic}\uFE0F?)/u)||[,''])[1];cur={em,h:t.slice(t.indexOf(em)+em.length).trim(),skip:/^\s*🎯/u.test(t),items:[]};out.push(cur);continue}
+  let prevBlank=true;
+  for(const l of String(v||'').split('\n')){const t=l.trim();if(!t){prevBlank=true;continue}if(/^─+/.test(t)||/기록\s*─/.test(t))continue;
+    const inPin=cur&&cur.em==='📌'&&!prevBlank;prevBlank=false;
+    if(inPin){cur.items.push(t.replace(/[.。]+$/,''));continue}
+    if(SUMH.test(t)){const em=(t.match(/^\s*(\p{Extended_Pictographic}\uFE0F?)/u)||[,''])[1];cur={em,h:t.slice(t.indexOf(em)+em.length).trim(),items:[]};out.push(cur);continue}
     const x=t.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/,'').replace(/[.。]+$/,'').trim();if(!x)continue;if(cur)cur.items.push(x);else{cur={em:'',h:'',items:[x]};out.push(cur)}}
-  return out.filter(g=>!g.skip&&g.items.length)}
-const SUMN={'✅':'잘한 점','🔁':'반복 피드백','💡':'인사이트','🙏':'감사','📝':'총평'};
-function msumGrid(v){const G=sumGroups(v);if(!G.length)return '';
-  return `<span class="mgrid">${G.map(g=>{const name=SUMN[g.em]||g.h.replace(/\s+/g,' ').slice(0,10);const note=g.em==='📝';
-    return `<span class="mg${note?' note':''}"><span class="mgh">${g.em?`<i aria-hidden="true">${g.em}</i>`:''}${esc(name)}${!note&&g.items.length>3?`<small>+${g.items.length-3}</small>`:''}</span>${note?`<span class="mgt">${esc(g.items.join(' '))}</span>`:`<span class="mgl">${g.items.slice(0,3).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`}</span>`}).join('')}</span>`}
+  return out.filter(g=>g.items.length)}
+const sumShort=x=>{let t=String(x).split(/(?<=[다요음함됨])[.!]\s+|[.!]\s+(?=\S)/)[0].replace(/\s*\([^)]*\)/g,'').replace(/[.。]+$/,'').trim();
+  if(t.length>24&&t.includes(', '))t=t.split(', ')[0];return t};
+function sumLines(v){const G=sumGroups(v),pin=G.find(g=>g.em==='📌');
+  if(pin)return{lines:pin.items.slice(0,8).map(x=>{const m=x.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u);return m?{em:m[1],t:m[2]}:{em:'•',t:x}}),note:''};
+  const lines=[];for(const g of G){if(['🎯','📝'].includes(g.em))continue;for(const x of g.items.slice(0,2))lines.push({em:g.em||'•',t:sumShort(x)})}
+  const n=G.find(g=>g.em==='📝');return{lines:lines.slice(0,8),note:n?sumShort(n.items.join(' ')):''}}
+function msumCard(v){const{lines,note}=sumLines(v);if(!lines.length)return '';
+  return `<span class="sl-g">${lines.map(l=>`<span class="sl"><i aria-hidden="true">${l.em}</i><span>${esc(l.t)}</span></span>`).join('')}</span>${note?`<span class="sl-n">${esc(note)}</span>`:''}`}
 function msumHTML(k,lab){const v=(sums[k]||'').trim(),f=k[0]==='M'?null:focusOf(v);
-  if(k[0]==='M'&&v){const g=msumGrid(v);return `<button type="button" class="msum${g?' mon':''}" data-sum="${k}"><b>${esc(lab)}</b>${g||`<span class="smt">${esc(compactSum(v)||v)}</span>`}</button>`}
+  if(k[0]==='M'&&v){const g=msumCard(v);return `<button type="button" class="msum${g?' mon':''}" data-sum="${k}"><b>${esc(lab)}</b>${g?`<span class="sl-w">${g}</span>`:`<span class="smt">${esc(compactSum(v)||v)}</span>`}</button>`}
   return v?`<button type="button" class="msum" data-sum="${k}"><b>${esc(lab)}</b>${f?`<span class="mf">${focusHTML(f)}</span>`:`<span class="smt">${esc(v)}</span>`}</button>`
     :`<button type="button" class="msum empty" data-sum="${k}">＋ ${esc(lab)} 붙여넣기</button>`}
 function renderMsum(y,m,g0,cells){
@@ -1805,7 +1816,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v47</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v48</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
