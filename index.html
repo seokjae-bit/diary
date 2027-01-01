@@ -751,7 +751,7 @@ mark{background:#e0533d33;color:inherit;border-radius:3px}
   .wmemo .wm-st{font-size:12px;opacity:.7}
   .wmemo textarea{flex:1;width:100%;min-height:180px;resize:none;border:0;background:transparent;color:inherit;padding:4px 2px;font:15px/1.75 "Gowun Dodum",sans-serif;outline:none}
   .wf .dlab .fl{font:700 22px "Gowun Batang",serif;margin:8px 0 10px 2px}
-  textarea#w-text{min-height:64vh;padding:26px 36px;font:18.5px/2 "Gowun Batang",serif;border-radius:20px;border-color:light-dark(#e4e0d4,#2e3358);background-color:light-dark(#fffdf7,#191d3a);box-shadow:0 10px 30px light-dark(#1d25540f,#00000040);background-size:100% 2em;background-position:0 26px;background-image:linear-gradient(transparent calc(2em - 1px),light-dark(#efe9da,#262b4c) 0)}
+  textarea#w-text{min-height:64vh;padding:26px 36px 42vh;resize:none;overflow:hidden;font:18.5px/2 "Gowun Batang",serif;border-radius:20px;border-color:light-dark(#e4e0d4,#2e3358);background-color:light-dark(#fffdf7,#191d3a);box-shadow:0 10px 30px light-dark(#1d25540f,#00000040);background-size:100% 2em;background-position:0 26px;background-image:linear-gradient(transparent calc(2em - 1px),light-dark(#efe9da,#262b4c) 0)}
   textarea#w-text:focus{outline:none;border-color:light-dark(#c9bf9f,#4a5290);box-shadow:0 14px 40px light-dark(#1d255418,#00000055)}
   .wf .dayrec{opacity:.85}
   .fxg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
@@ -1207,7 +1207,7 @@ function openPop(d){
   $('#r-pop').classList.remove('hide');document.body.style.overflow='hidden';$('#p-x').focus();
 }
 function closePop(){$('#r-pop').classList.add('hide');document.body.style.overflow='';popDate=null}
-function render(){if(view==='look')renderLook();if(view==='read')renderRead();if(view==='today')renderToday();if(view==='calendar')renderCal();if(view==='write'){renderMini();renderRec();syncWMemo();if(editDate){if(WT.d!==editDate)wtLoad(editDate);else{const w=+(layouts[editDate]?.w||0);if(w>WT.sec){WT.sec=WT.saved=w;wtShow()}}}if(!dirty&&editDate&&entries[editDate]&&getText()!==getTextOf(entries[editDate].text)){setText(entries[editDate].text);$('#w-status').textContent='저장된 일기'}}}
+function render(){if(view==='look')renderLook();if(view==='read')renderRead();if(view==='today')renderToday();if(view==='calendar')renderCal();if(view==='write'){renderMini();renderRec();syncWMemo();twGrow();if(editDate){if(WT.d!==editDate)wtLoad(editDate);else{const w=+(layouts[editDate]?.w||0);if(w>WT.sec){WT.sec=WT.saved=w;wtShow()}}}if(!dirty&&editDate&&entries[editDate]&&getText()!==getTextOf(entries[editDate].text)){setText(entries[editDate].text);$('#w-status').textContent='저장된 일기'}}}
 
 // 오늘 밤 일기의 <내일 할일>에 항목 넣기/빼기
 const BUL=/^\s*(?:[-*•]|\d+[.)])\s*/;
@@ -1480,13 +1480,27 @@ function compose(b,ins,fb,gr,td,gd,one){
 }
 function wCount(){const n=$('#w-text').value.replace(/\s/g,'').length;$('#w-textc').textContent=n?n.toLocaleString()+'자':''}
 $('#w-text').addEventListener('input',wCount);
+/* PC 글쓰기: 칸이 글과 함께 늘어나고(아래 여백 유지), 쓰는 줄이 화면 가운데쯤 오게 */
+const TW={m:null};
+const twOn=()=>matchMedia('(min-width:900px)').matches&&view==='write';
+function twGrow(){const t=$('#w-text');if(!twOn()){t.style.height='';return}t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,innerHeight*.64)+'px'}
+function twCaretY(t){const cs=getComputedStyle(t);let m=TW.m;if(!m){m=TW.m=document.createElement('div');m.setAttribute('aria-hidden','true');document.body.appendChild(m)}
+  for(const k of['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingLeft','paddingRight','borderTopWidth','borderLeftWidth','borderRightWidth','boxSizing','wordSpacing','tabSize'])m.style[k]=cs[k];
+  Object.assign(m.style,{position:'absolute',visibility:'hidden',left:'-9999px',top:'0',whiteSpace:'pre-wrap',overflowWrap:'break-word',wordBreak:cs.wordBreak,width:t.offsetWidth+'px'});
+  m.textContent=t.value.slice(0,t.selectionEnd);const sp=document.createElement('span');sp.textContent='\u200b';m.appendChild(sp);return sp.offsetTop+sp.offsetHeight/2}
+function twCenter(){const t=$('#w-text');if(!twOn()||document.activeElement!==t)return;const y=t.getBoundingClientRect().top+twCaretY(t),want=innerHeight*.45;
+  if(y>innerHeight*.55||y<innerHeight*.2)scrollBy({top:y-want,behavior:'smooth'})}
+$('#w-text').addEventListener('input',()=>{twGrow();twCenter()});
+$('#w-text').addEventListener('keyup',ev=>{if(/^(Arrow|Page|Home|End|Enter)/.test(ev.key))twCenter()});
+$('#w-text').addEventListener('focus',()=>{twGrow();setTimeout(twCenter,60)});
+addEventListener('resize',()=>{if(view==='write')twGrow()});
 function getText(){return compose($('#w-text').value,items($('#w-in').value),items($('#w-fb').value),items($('#w-gr').value),items($('#w-td').value),items($('#w-gd').value),$('#w-one').value)}
 const oneCount=()=>{const el=$('#w-onec');if(el)el.textContent=$('#w-one').value.length+'/70'};
 const FX=['#w-in','#w-gd','#w-fb','#w-gr','#w-td'];
 function grow(t){if(!t.closest('.fx'))return;t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function setText(text){
   const p=split(text);
-  $('#w-text').value=p.body;setTimeout(wCount);$('#w-one').value=p.one||'';oneCount();
+  $('#w-text').value=p.body;setTimeout(()=>{wCount();twGrow()});$('#w-one').value=p.one||'';oneCount();
   $('#w-in').value=p.ins.map((x,i)=>(i+1)+'. '+x).join('\n');
   $('#w-gd').value=p.gd.map((x,i)=>(i+1)+'. '+x).join('\n');
   $('#w-fb').value=p.fb.map((x,i)=>(i+1)+'. '+x).join('\n');
@@ -1762,7 +1776,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v44</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v45</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
