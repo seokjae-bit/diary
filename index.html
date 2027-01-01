@@ -890,10 +890,10 @@ function load(){
     layouts=lay&&typeof lay==='object'?lay:{};
     if(pending)return;
     const next={};for(const e of list)next[e.date]=e;entries=next;events=evs||[];
-    note.textContent='내 구글 시트에 저장돼요 · 일기 '+list.length+'편';dataReady=true;render();
+    note.textContent='내 구글 시트에 저장돼요 · 일기 '+list.length+'편';dataReady=true;lastLoad=Date.now();const lt=$('#dk-last');if(lt)lt.textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' 불러옴';render();
   }).catch(err=>{note.textContent='불러오지 못했어요: '+(err&&err.message||'오류')});
 }
-let lastErr='',dataReady=false;
+let lastErr='',dataReady=false,lastLoad=0;
 /* 잠금 시간초과 같은 일시적 오류는 잠깐 기다렸다가 다시 시도 */
 const BUSY=/잠금|lock|시간\s*초과|timed?\s*out|too many|일시적|try again|서비스.*사용/i;
 async function retry(fn){const W=[1500,3500,7000,12000];for(let i=0;;i++){try{return await fn()}catch(err){const m=(err&&err.message)||String(err||'');if(i>=W.length||!BUSY.test(m))throw err;note.textContent='다른 저장이 끝나길 기다리는 중… ('+(i+1)+'/'+W.length+')';await new Promise(r=>setTimeout(r,W[i]))}}}
@@ -1755,7 +1755,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v42</span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v43</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
@@ -1785,7 +1785,12 @@ function deskInit(){
   $('#dk-mode').addEventListener('click',()=>{DS.m=DS.m==='l'?'d':'l';dsApply()});
   dsApply();
   let lastDay=today();
-  setInterval(()=>{const t=today();if(t!==lastDay){lastDay=t;calM=null;sel=null}load()},10*60*1000);
+  /* 폰에서 바꾼 것 반영: 2분마다 + 바탕화면을 다시 볼 때(마우스가 움직이면, 1분 지났을 때) */
+  const dkRefresh=()=>{const t=today();if(t!==lastDay){lastDay=t;calM=null;sel=null}if(!document.querySelector('#c-day.dk-pop')&&$('#s-pop').classList.contains('hide')&&!document.activeElement?.matches?.('textarea,input'))load()};
+  setInterval(dkRefresh,2*60*1000);
+  addEventListener('pointermove',()=>{if(Date.now()-lastLoad>60*1000){lastLoad=Date.now();dkRefresh()}},{passive:true});
+  addEventListener('focus',()=>{if(Date.now()-lastLoad>30*1000)dkRefresh()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>30*1000)dkRefresh()});
   setInterval(()=>{const t=today();if(t!==lastDay){lastDay=t;calM=null;sel=null;render()}},60*1000);
 }
 ['dragstart','selectstart'].forEach(t=>document.addEventListener(t,ev=>{if(document.body.classList.contains('desk')&&!ev.target.closest?.('input,textarea')&&!(ev.target.parentElement&&ev.target.parentElement.closest('input,textarea')))ev.preventDefault()}));
