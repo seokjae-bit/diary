@@ -1616,16 +1616,22 @@ $('#w-text').addEventListener('input',wCount);
 /* PC 글쓰기: 칸이 글과 함께 늘어나고(아래 여백 유지), 쓰는 줄이 화면 가운데쯤 오게 */
 const TW={m:null};
 const twOn=()=>matchMedia('(min-width:900px)').matches&&view==='write';
-function twGrow(){const t=$('#w-text');if(!twOn()){t.style.height='';return}t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,innerHeight*.64)+'px'}
+/* 칸 높이: 쓰는 동안엔 늘리기만(줄였다 늘렸다 하면 화면이 흔들림), 줄이는 건 칸을 벗어날 때 한 번에 */
+function twGrow(shrink){const t=$('#w-text');if(!twOn()){t.style.height='';return}
+  const min=innerHeight*.64;
+  if(shrink){const y=scrollY;t.style.height=min+'px';t.style.height=Math.max(t.scrollHeight+2,min)+'px';if(scrollY!==y)scrollTo(0,y);return}
+  if(t.scrollHeight>t.clientHeight+1)t.style.height=(t.scrollHeight+2)+'px';else if(!t.style.height)t.style.height=min+'px'}
 function twCaretY(t){const cs=getComputedStyle(t);let m=TW.m;if(!m){m=TW.m=document.createElement('div');m.setAttribute('aria-hidden','true');document.body.appendChild(m)}
   for(const k of['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingLeft','paddingRight','borderTopWidth','borderLeftWidth','borderRightWidth','boxSizing','wordSpacing','tabSize'])m.style[k]=cs[k];
   Object.assign(m.style,{position:'absolute',visibility:'hidden',left:'-9999px',top:'0',whiteSpace:'pre-wrap',overflowWrap:'break-word',wordBreak:cs.wordBreak,width:t.offsetWidth+'px'});
   m.textContent=t.value.slice(0,t.selectionEnd);const sp=document.createElement('span');sp.textContent='\u200b';m.appendChild(sp);return sp.offsetTop+sp.offsetHeight/2}
-function twCenter(){const t=$('#w-text');if(!twOn()||document.activeElement!==t)return;const y=t.getBoundingClientRect().top+twCaretY(t),want=innerHeight*.45;
-  if(y>innerHeight*.55||y<innerHeight*.2)scrollBy({top:y-want,behavior:'smooth'})}
+/* 쓰는 줄 위치: 가운데(45%)보다 내려가면 그만큼만 즉시 올려서 같은 자리에 고정 (부드러운 스크롤을 빼서 흔들림 없음) */
+function twCenter(){const t=$('#w-text');if(!twOn()||document.activeElement!==t||t.selectionStart!==t.selectionEnd)return;const y=t.getBoundingClientRect().top+twCaretY(t),want=innerHeight*.45;
+  const d=y-want;if(d>4||y<innerHeight*.15)scrollBy({top:d,behavior:'instant'})}
 $('#w-text').addEventListener('input',()=>{twGrow();twCenter()});
 $('#w-text').addEventListener('keyup',ev=>{if(/^(Arrow|Page|Home|End|Enter)/.test(ev.key))twCenter()});
 $('#w-text').addEventListener('focus',()=>{twGrow();setTimeout(twCenter,60)});
+$('#w-text').addEventListener('blur',()=>twGrow(true));
 addEventListener('resize',()=>{if(view==='write')twGrow()});
 function getText(){return compose($('#w-text').value,items($('#w-in').value),items($('#w-fb').value),items($('#w-gr').value),items($('#w-td').value),items($('#w-gd').value),$('#w-one').value)}
 const oneCount=()=>{const el=$('#w-onec');if(el)el.textContent=$('#w-one').value.length+'/70'};
@@ -1909,7 +1915,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v54</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v55</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
