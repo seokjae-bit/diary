@@ -940,22 +940,39 @@ $('#lock-f').addEventListener('submit',async ev=>{
 });
 const note=$('#note');
 let pending=0,q=Promise.resolve();
+let mut=0,loading=false;const unsaved=[];
 function load(){
-  if(pending)return;
-  note.textContent='구글 시트에서 불러오는 중…';
-  Promise.all([gs('getAll'),gs('getEvents'),gs('getLayouts').catch(()=>({})),gs('getWeekMemos').catch(()=>({})),gs('getSummaries').catch(()=>null)]).then(([list,evs,lay,wks,sm])=>{
-    weeks=wks&&typeof wks==='object'?wks:{};sumOK=!!(sm&&typeof sm==='object');sums=sumOK?sm:{};
-    layouts=lay&&typeof lay==='object'?lay:{};
-    if(pending)return;
+  if(pending||unsaved.length||loading)return;
+  const m0=mut;loading=true;
+  if(!dataReady)note.textContent='구글 시트에서 불러오는 중…';
+  Promise.all([gs('getAll'),gs('getEvents'),gs('getLayouts').catch(()=>null),gs('getWeekMemos').catch(()=>null),gs('getSummaries').catch(()=>null)]).then(([list,evs,lay,wks,sm])=>{
+    loading=false;
+    /* 불러오는 사이에 이 기기에서 바꾼 게 있으면, 받아 온 (옛) 내용으로 덮지 않고 잠시 뒤 다시 불러옴 */
+    if(pending||unsaved.length||mut!==m0){setTimeout(load,2500);return}
+    /* 일부만 못 받아 왔으면 그 부분은 지금 화면 내용을 그대로 둠 (빈 값으로 덮어 메모가 사라지는 일 방지) */
+    if(wks&&typeof wks==='object')weeks=wks;if(sm&&typeof sm==='object'){sumOK=true;sums=sm}else if(!dataReady)sumOK=false;
+    if(lay&&typeof lay==='object')layouts=lay;
     const next={};for(const e of list)next[e.date]=e;entries=next;events=evs||[];
-    note.textContent='내 구글 시트에 저장돼요 · 일기 '+list.length+'편';dataReady=true;lastLoad=Date.now();const lt=$('#dk-last');if(lt)lt.textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' 불러옴';render();
-  }).catch(err=>{note.textContent='불러오지 못했어요: '+(err&&err.message||'오류')});
+    const hm=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false});
+    note.textContent='내 구글 시트와 맞춰 둠 · '+hm+' · 일기 '+list.length+'편';dataReady=true;lastLoad=Date.now();const lt=$('#dk-last');if(lt)lt.textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' 불러옴';render();
+  }).catch(err=>{loading=false;note.textContent='불러오지 못했어요: '+(err&&err.message||'오류')});
 }
+/* 모든 기기 공통: 화면을 보고 있으면 1분마다, 다시 돌아오면 바로 시트에서 새로 불러옴 (쓰는 중이면 건너뜀) */
+function typing(){const a=document.activeElement;return !!(a&&a.matches&&a.matches('textarea,input[type=text],input:not([type]),select'))}
+function syncNow(force){if(!dataReady&&!force)return;if(document.visibilityState!=='visible')return;if(typing()||document.querySelector('#c-day.dk-pop')||!$('#s-pop').classList.contains('hide'))return;if(!force&&Date.now()-lastLoad<20000)return;load()}
+setInterval(()=>syncNow(),60*1000);
+addEventListener('focus',()=>syncNow());
+addEventListener('online',()=>{flushUnsaved();syncNow(true)});
+/* 저장이 끝내 실패한 변경은 버리지 않고 20초마다 다시 보냄 */
+function flushUnsaved(){if(!unsaved.length)return;const L=unsaved.splice(0);for(const fn of L)queue(fn)}
+setInterval(flushUnsaved,20*1000);
+if(window.__API)window.__nd={load:()=>{lastLoad=0;load()},sync:()=>{lastLoad=0;syncNow()},flush:()=>flushUnsaved(),st:()=>({weeks:Object.keys(weeks).length,unsaved:unsaved.length,pending})};
 let lastErr='',dataReady=false,lastLoad=0;
+addEventListener('beforeunload',e=>{if(pending||unsaved.length){e.preventDefault();e.returnValue=''}});
 /* 잠금 시간초과 같은 일시적 오류는 잠깐 기다렸다가 다시 시도 */
 const BUSY=/잠금|lock|시간\s*초과|timed?\s*out|too many|일시적|try again|서비스.*사용/i;
 async function retry(fn){const W=[1500,3500,7000,12000];for(let i=0;;i++){try{return await fn()}catch(err){const m=(err&&err.message)||String(err||'');if(i>=W.length||!BUSY.test(m))throw err;note.textContent='다른 저장이 끝나길 기다리는 중… ('+(i+1)+'/'+W.length+')';await new Promise(r=>setTimeout(r,W[i]))}}}
-function queue(fn){pending++;q=q.then(()=>retry(fn)).then(()=>{lastErr='';note.textContent='구글 시트에 저장했어요 ✓ '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});return true},err=>{lastErr=(err&&err.message)||String(err||'오류');note.textContent='⚠️ 저장 실패: '+lastErr;return false}).finally(()=>{pending--});return q}
+function queue(fn){pending++;mut++;q=q.then(()=>retry(fn)).then(()=>{lastErr='';note.textContent=(unsaved.length?'⚠️ 아직 못 보낸 변경 '+unsaved.length+'개 · ':'')+'구글 시트에 저장했어요 ✓ '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});return true},err=>{lastErr=(err&&err.message)||String(err||'오류');if(!/비밀번호|잠겨|잠겼/.test(lastErr))unsaved.push(fn);note.textContent='⚠️ 저장 실패: '+lastErr+(unsaved.length?' · 20초 뒤 다시 보내요 (못 보낸 변경 '+unsaved.length+'개)':'');return false}).finally(()=>{pending--});return q}
 store={
   save:e=>{entries[e.date]=e;render();note.textContent='저장 중…';return queue(()=>gs('saveEntry',e))},
   del:d=>{delete entries[d];render();return queue(()=>gs('deleteEntry',d))},
@@ -987,7 +1004,7 @@ function occurs(e,d){
 }
 const evsOn=d=>events.filter(e=>occurs(e,d)).map(e=>e.rep?{...e,done:(e.dn||[]).includes(d)}:e).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function init(){if(!window.__API&&!hasGAS()&&(!apiUrl()||!LSG('nd.pw'))){showLock();}else load();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view!=='write')load()})}
+function init(){if(!window.__API&&!hasGAS()&&(!apiUrl()||!LSG('nd.pw'))){showLock();}else load();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(true)})}
 
 /* ---------- views ---------- */
 function show(v){
@@ -1111,7 +1128,7 @@ function renderLook(){
 }
 function lkText(){
   const D=lkData(),R=D.R,nx='다음 '+R.unit;
-  const L=[`아래는 내 일기장의 ${R.full||R.label} 기록이야. 아래 형식을 그대로 지켜서(이모지 제목 포함, 머리말·맺음말 없이) 요약해 줘. 달력 카드에 그대로 보이니, 범주마다 가장 중요한 것만 3~4개를 한 줄에 20자 안팎의 짧은 핵심으로 써 줘(예: "- 강의·원전은 계속 밀림"). 맨 위 "${nx} 집중 3가지"는 실천할 수 있는 구체적인 행동으로, "한 줄 총평"은 한 문장으로 써 줘.`,'',
+  const L=[`아래는 내 일기장의 ${R.full||R.label} 기록이야. 아래 형식을 그대로 지켜서(이모지 제목 포함, 머리말·맺음말 없이) 요약해 줘. 달력 카드에 그대로 보이니, 범주마다 가장 중요한 것만 3~4개를 ${R.unit==='주'?'한 줄에 12자 이내의 핵심 단어로 써 주고, 가장 중요한 것을 맨 위에 써 줘(예: "- 강의·원전 밀림")':'한 줄에 20자 안팎의 짧은 핵심으로 써 줘(예: "- 강의·원전은 계속 밀림")'}. 맨 위 "${nx} 집중 3가지"는 실천할 수 있는 구체적인 행동으로, "한 줄 총평"은 한 문장으로 써 줘.`,'',
     `🎯 ${nx} 집중 3가지`,'1. ','2. ','3. ','','✅ 잘한 점','- ','','⚠️ 반복된 피드백','- ','','💡 인사이트','- ','','🙏 감사한 일','- ','','📝 한 줄 총평','','──── 기록 ────',''];
   L.push(`[통계] 일기 ${D.ent.length}일 · 할 일·일정 ${D.tdDone+D.evDone}/${D.td+D.evAll} 끝냄`,'');
   if(D.done.length)L.push('[한 일]',...D.done.map(o=>'- '+short(o.d)+' '+o.x),'');
@@ -1201,7 +1218,27 @@ function catData(v){const G=sumGroups(v),pin=G.find(g=>g.em==='📌'),out={ok:[]
   return out}
 function msumCard(v){const D=catData(v),cols=CATS.filter(c=>D[c[0]].length);if(!cols.length)return '';
   return `<span class="m4" style="grid-template-columns:repeat(${Math.max(cols.length,2)},minmax(0,1fr))">${cols.map(([k,em,lab])=>`<span class="m4c ${k}"><span class="m4h"><i aria-hidden="true">${em}</i>${lab}</span>${D[k].slice(0,4).map(x=>`<span class="m4i">${esc(x)}</span>`).join('')}</span>`).join('')}</span>${D.note?`<span class="m4n"><b>📝 총평</b>${esc(D.note)}</span>`:''}`}
-function wkLines(v){const D=catData(v),L=[];const j=a=>a.slice(0,2).join(' · ');
+/* 주간 칸용: 문장에서 핵심 단어만 뽑아 12자 안쪽으로 */
+const KW_STOP=new Set(['뒤','때','것','수','등','더','잘','크게','자기','매일','계속','정말','너무','다시','가장','많이','내내','중','및','또','좀','꼭','늘','항상','모두','전부','그리고','그','이','저','한번','다','안','못','잘못','제일','조금','아주','여전히','결국','먼저','함께','한','나','나를','내','저','전에','후에','전','후','그것','이것','뿐']);
+const KW_PART=/(?:에서부터|에게서|으로서|으로써|에서는|에서도|까지는|부터는|이라도|이라는|에게는|에서|에게|으로|이랑|하고|까지|부터|처럼|보다|마다|조차|밖에|라도|이나|이란|은|는|이|가|을|를|와|과|에|의|도|만|로|나|랑)$/;
+const KW_VERB=/(?:고|며|서|게|다|요|죠|니|던|든|하면|되면|으면|라면|지|듯|려|러|자|어|아|여|해|워|져|쳐|줘|봐)$/;
+const jong=ch=>{const c=ch.charCodeAt(0)-0xAC00;return c>=0&&c<11172?c%28:-1};
+const KW_MOD=/(?:한|된|툰|춘|운|진|난|른|쁜|픈|린|신|친|낸|본|온|준|쓴|던|할|될|볼|갈|올|줄|쓸|좋은|같은|많은|적은|없는|있는|않은|않는|하는|되는|보는|주는|오는|가는)$/;
+const KW_VST=/(?:하|되|있|없|않|보이|느끼|하시|시|키|만들|이루)$/;
+function kwTiny(x,max=12){let t=kwShort(x);
+  t=t.replace(/(\d+)\s*개\s*중\s*(\d+)\s*개[를을]?\s*\S*/,'$2/$1').replace(/→/g,' → ').replace(/[“”"'‘’]/g,'');
+  const out=[];for(const w of t.split(/\s+/)){if(!w)continue;if(w==='→'){out.push(w);continue}
+    if(/^[\d/·%+.-]/.test(w)){out.push(w.replace(KW_PART,''));continue}
+    {const m=w.match(/^(.{2,}?)(?:하고|하면|하는|하며|하신|했고|했다|했어요|해요|하게|하여|해서|하기|한)$/);if(m){if(!KW_STOP.has(m[1]))out.push(m[1]);continue}}
+    if(w.length>1&&KW_MOD.test(w))continue;
+    let b=w;const st=w.replace(KW_PART,'');if(st.length>=2&&st!==w){if(/[는은을를]$/.test(w)&&KW_VST.test(st))continue;b=st}
+    if(KW_STOP.has(b))continue;
+    if(b.length>1&&KW_VERB.test(b)&&!/(기|음|함|님|증|감|심|분|리|지)$/.test(b))continue;
+    if(b.length>1&&/(했|됐|썼|갔|왔|였|었|았)/.test(b.slice(-2)))continue;
+    out.push(b)}
+  let r='';for(const w of out){const n=r?r+' '+w:w;if(n.length>max){if(!r)r=w.slice(0,max);break}r=n}
+  return r.replace(/\s*→\s*$/,'')||t.slice(0,max)}
+function wkLines(v){const D=catData(v),L=[];const j=a=>kwTiny(a[0]||'');
   for(const[k,em]of CATS)if(D[k].length)L.push({k,em,t:j(D[k])});if(D.next.length)L.push({k:'next',em:'➡️',t:j(D.next)});return L}
 function msumHTML(k,lab){const v=(sums[k]||'').trim(),f=k[0]==='M'?null:focusOf(v);
   if(k[0]==='M'&&v){const g=msumCard(v);return `<button type="button" class="msum${g?' mon2':''}" data-sum="${k}"><b>${esc(lab)}</b>${g||`<span class="smt">${esc(compactSum(v)||v)}</span>`}</button>`}
@@ -1872,7 +1909,7 @@ function deskInit(){
   document.body.classList.add('desk');document.documentElement.style.colorScheme='dark';
   cMode='grid';
   const bar=document.createElement('div');bar.className='dk-bar';
-  bar.innerHTML='<span class="dk-ver">v52</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
+  bar.innerHTML='<span class="dk-ver">v54</span><span class="dk-ver" id="dk-last"></span><button type="button" id="dk-mode"></button><button type="button" id="dk-size">크기·위치</button><label>배경 사진<input type="file" accept="image/*" hidden id="dk-file"></label><button type="button" id="dk-clear">기본 배경</button><button type="button" id="dk-reload">새로고침</button>';
   document.body.appendChild(bar);
   $('#dk-file').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const b=await bgShrink(f);bgShow(b);bgPut(b);ev.target.value=''});
   $('#dk-clear').addEventListener('click',()=>{bgShow(null);bgPut(null)});
@@ -1903,7 +1940,7 @@ function deskInit(){
   dsApply();
   let lastDay=today();
   /* 폰에서 바꾼 것 반영: 2분마다 + 바탕화면을 다시 볼 때(마우스가 움직이면, 1분 지났을 때) */
-  const dkRefresh=()=>{const t=today();if(t!==lastDay){lastDay=t;calM=null;sel=null}if(!document.querySelector('#c-day.dk-pop')&&$('#s-pop').classList.contains('hide')&&!document.activeElement?.matches?.('textarea,input'))load()};
+  const dkRefresh=()=>{const t=today();if(t!==lastDay){lastDay=t;calM=null;sel=null}syncNow(true)};
   setInterval(dkRefresh,2*60*1000);
   addEventListener('pointermove',()=>{if(Date.now()-lastLoad>60*1000){lastLoad=Date.now();dkRefresh()}},{passive:true});
   addEventListener('focus',()=>{if(Date.now()-lastLoad>30*1000)dkRefresh()});
